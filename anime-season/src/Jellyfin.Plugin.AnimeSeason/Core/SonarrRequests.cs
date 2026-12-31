@@ -13,11 +13,14 @@ public record SeasonInfo(int Number, int Files, int Total, bool Monitored);
 /// <summary>
 /// The series an anime belongs to; Series is null without a certain match. Season is the anime's
 /// season or 0, Guessed when it was only counted on from the part before. Missing: TheTVDB does not
-/// seem to list the season yet. Special: it is filed under the specials, which are not requested.
+/// seem to list the season yet. Special: it is filed under the specials, which are not requested; SpecialEpisodes says which ones, if Sonarr has the series.
 /// </summary>
-public record SeriesMatch(SeriesInfo? Series, IReadOnlyList<SeasonInfo> Seasons, int Season, bool Guessed, bool Missing, bool Special = false);
+public record SeriesMatch(SeriesInfo? Series, IReadOnlyList<SeasonInfo> Seasons, int Season, bool Guessed, bool Missing, bool Special = false, SpecialEpisodes? SpecialEpisodes = null);
 
-/// <summary>Link: only remember which series and season the anime is, without changing Sonarr.</summary>
+/// <summary>
+/// Link: only remember which series and season the anime is, without changing Sonarr. Season 0 leads
+/// a special back to its own series.
+/// </summary>
 public record DirectInput(
     [property: JsonPropertyName("aniListId")] int AniListId,
     [property: JsonPropertyName("tvdbId")] int TvdbId,
@@ -83,7 +86,7 @@ public class SonarrRequests
         var known = library.ContainsKey(series.TvdbId);
         if (SeriesMatcher.IsSpecial(media, series, entries))
         {
-            return new SeriesMatch(Info(series, known), [], 0, false, false, true);
+            return new SeriesMatch(Info(series, known), [], 0, false, false, true, known ? await SpecialEpisodesAsync(sonarr, media, series, entries, cancellationToken).ConfigureAwait(false) : null);
         }
 
         var (season, guessed) = await _matcher.SeasonOfAsync(sonarr, media, series, entries, cancellationToken).ConfigureAwait(false);
@@ -108,7 +111,7 @@ public class SonarrRequests
     public async Task<RequestOutcome> SubmitAsync(DirectInput input)
     {
         var seasons = (input.Seasons ?? []).Distinct().Order().ToList();
-        if (input.TvdbId <= 0 || seasons.Count == 0 || seasons[0] < 1 || (input.Link && seasons.Count > 1))
+        if (input.TvdbId <= 0 || seasons.Count == 0 || seasons[0] < (input.Link ? 0 : 1) || (input.Link && seasons.Count > 1))
         {
             return new RequestOutcome(false, "The request is incomplete.");
         }
@@ -146,6 +149,18 @@ public class SonarrRequests
         return _picks.Apply(_matches.Apply(entries));
     }
 
+    private async Task<SpecialEpisodes?> SpecialEpisodesAsync(SonarrConnection sonarr, Media media, SonarrSeries series, IReadOnlyDictionary<int, MapEntry> entries, CancellationToken cancellationToken)
+    {
+        try
+        {
+            return Specials.Find(media, entries[media.Id].TvdbOffset, series, await _sonarr.EpisodesAsync(sonarr, series.Id, cancellationToken).ConfigureAwait(false));
+        }
+        catch (ServiceException)
+        {
+            return null; // the dialog still says what it is
+        }
+    }
+
     private async Task<Media> FindMediaAsync(int aniListId, CancellationToken cancellationToken)
     {
         var current = Season.Of(_time.GetUtcNow().LocalDateTime);
@@ -172,6 +187,18 @@ public class SonarrRequests
             return new RequestOutcome(false, "TheTVDB does not list this series any more.");
         }
 
+        var entries = await EntriesAsync(none).ConfigureAwait(false);
+        if (SeriesMatcher.IsSpecial(media, series, entries))
+        {
+            if (!input.Link || seasons[0] != 0)
+            {
+                return new RequestOutcome(false, "This is a special, which Sonarr keeps outside the regular seasons. Please switch it on in Sonarr by hand.");
+            }
+
+            _picks.Remove(media.Id);
+            return new RequestOutcome(true, "Match saved.");
+        }
+
         if (seasons.Any(n => series.Season(n) is null))
         {
             return new RequestOutcome(false, "TheTVDB does not list this season yet, so nothing was requested.");
@@ -181,12 +208,6 @@ public class SonarrRequests
         {
             _picks.Set(media.Id, new Pick(series.TvdbId, seasons[0]));
             return new RequestOutcome(true, "Match saved.");
-        }
-
-        var entries = await EntriesAsync(none).ConfigureAwait(false);
-        if (SeriesMatcher.IsSpecial(media, series, entries))
-        {
-            return new RequestOutcome(false, "This is a special, which Sonarr keeps outside the regular seasons. Please add it in Sonarr by hand.");
         }
 
         var known = library.ContainsKey(series.TvdbId);

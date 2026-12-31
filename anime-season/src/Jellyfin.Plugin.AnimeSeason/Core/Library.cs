@@ -16,6 +16,9 @@ public record LibrarySeason(Guid Id, int Number, IReadOnlyList<EpisodeFile> File
 /// <summary>A series in Jellyfin; ids are 0 when unknown.</summary>
 public record LibrarySeries(Guid Id, int TvdbId, int TmdbId, IReadOnlyList<LibrarySeason> Seasons)
 {
+    /// <summary>Gets the files of the specials (season 0).</summary>
+    public IReadOnlyList<EpisodeFile> Specials { get; init; } = [];
+
     public LibrarySeason? Season(int number) => Seasons.FirstOrDefault(s => s.Number == number);
 }
 

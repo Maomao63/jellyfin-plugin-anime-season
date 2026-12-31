@@ -273,6 +273,43 @@ public sealed class SonarrRequestsTests : IDisposable
     }
 
     [Fact]
+    public async Task Special_in_sonarr_shows_its_episodes()
+    {
+        _anime = _anime.Replace("\"TV\"", "\"SPECIAL\",\"episodes\":1");
+        _http.On("GET /Fribb/anime-lists/master/anime-list-full.json", """[{"anilist_id":5,"tvdb_id":400,"season":{"tvdb":0},"episode_offset":{"tvdb":1}}]""");
+        InSonarr();
+        _http.On("GET /api/v3/episode", """[{"id":31,"seasonNumber":0,"episodeNumber":2,"airDate":"2027-01-05","monitored":false,"hasFile":true}]""");
+
+        Assert.Equal(new SpecialEpisodes(2, 1, 1, 0, false), (await _requests.MatchAsync(5, 0, Ct)).SpecialEpisodes);
+
+        _http.On("GET /api/v3/episode", "", HttpStatusCode.BadGateway);
+        var match = await _requests.MatchAsync(5, 0, Ct);
+        Assert.True(match.Special);
+        Assert.Null(match.SpecialEpisodes);
+    }
+
+    [Fact]
+    public async Task Special_finds_back_from_a_wrong_pick()
+    {
+        _http.On("GET /Fribb/anime-lists/master/anime-list-full.json", """[{"anilist_id":5,"tvdb_id":400,"season":{"tvdb":0}}]""");
+        InSonarr();
+        _picks.Set(5, new Pick(384432, 1));
+
+        var match = await _requests.MatchAsync(5, 400, Ct);
+        Assert.True(match.Special);
+        Assert.Empty(match.Seasons);
+        Assert.False((await Submit(1)).Ok);
+        Assert.False((await _requests.SubmitAsync(new DirectInput(5, 400, [2], true))).Ok);
+        Assert.Equal(new Pick(384432, 1), Picked);
+
+        Assert.False((await _requests.SubmitAsync(new DirectInput(5, 384432, [0], true))).Ok); // no special of that one
+        Assert.False((await Submit(0)).Ok);
+        Assert.True((await _requests.SubmitAsync(new DirectInput(5, 400, [0], true))).Ok);
+        Assert.Null(Picked);
+        Assert.Empty(Changes);
+    }
+
+    [Fact]
     public async Task Episodes_that_stayed_off_are_switched_on()
     {
         InSonarr();

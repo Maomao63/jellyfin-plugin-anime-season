@@ -67,6 +67,7 @@ Use addresses that Jellyfin's server can reach, for example `http://192.0.2.10:8
 | Film | It is requested in Seerr with the user's own account. |
 
 - Nothing happens without a click, and you see the series and its seasons first.
+- **Specials** (season 0 on TheTVDB) show their state but are not requested. Switch them on in Sonarr by hand.
 - **Requests in Sonarr need no approval and have no limit.** That is why only administrators and the users you choose can make them. Everyone else requests series in Seerr as usual.
 
 **Why not Seerr for everything?** Seerr works with TMDB. New anime often appear there late, without the number Sonarr needs, or with other seasons and episode counts than on TheTVDB. Then a request fails, or only part of a season is downloaded.

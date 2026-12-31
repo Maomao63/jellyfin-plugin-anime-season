@@ -80,6 +80,7 @@ public class SeasonPage
 
         entries = _picks?.Apply(entries) ?? entries;
         entries = Catalog.WithTitles(media, entries, arr);
+        arr = await _arr.WithSpecialsAsync(arr, media, entries, cancellationToken).ConfigureAwait(false);
         var library = new LibrarySnapshot([], []);
         try
         {

@@ -5,8 +5,10 @@ namespace Jellyfin.Plugin.AnimeSeason.Core;
 /// <summary>
 /// What the community list knows about one AniList id; 0 means unknown. Special: TVDB files it
 /// under the specials (season 0) of a series, so that series' regular seasons are something else.
+/// TvdbOffset: how many others come before it there. SpecialOf: that series, when the anime was
+/// matched to another one since.
 /// </summary>
-public record MapEntry(int AniListId, int TmdbTv, int[] TmdbMovies, int TmdbSeason, int TvdbId, int TvdbSeason, bool Special = false);
+public record MapEntry(int AniListId, int TmdbTv, int[] TmdbMovies, int TmdbSeason, int TvdbId, int TvdbSeason, bool Special = false, int TvdbOffset = 0, int SpecialOf = 0);
 
 /// <summary>
 /// The TMDB title an anime most likely is. MediaType is "movie" or "tv", Season 0 when unknown.
@@ -84,7 +86,8 @@ public class MappingStore
                     raw.Season?.Tmdb ?? 0,
                     raw.Tvdb_id ?? 0,
                     raw.Season?.Tvdb ?? 0,
-                    raw.Season?.Tvdb == 0)
+                    raw.Season?.Tvdb == 0,
+                    Math.Max(0, raw.Episode_offset?.Tvdb ?? 0))
                 : null;
         }
         catch (JsonException)
@@ -129,7 +132,7 @@ public class MappingStore
     }
 
 #pragma warning disable CA1707, SA1300 // names as in the list
-    private sealed record RawEntry(int? Anilist_id, int? Tvdb_id, RawTmdb? Themoviedb_id, RawSeason? Season);
+    private sealed record RawEntry(int? Anilist_id, int? Tvdb_id, RawTmdb? Themoviedb_id, RawSeason? Season, RawSeason? Episode_offset);
 #pragma warning restore CA1707, SA1300
 
     private sealed record RawTmdb(int? Tv, int[]? Movie);

@@ -74,6 +74,24 @@ public class SeasonPageTests : ILibraryIndex
     }
 
     [Fact]
+    public async Task Special_shows_its_episodes_in_sonarr()
+    {
+        _http.On(Mapping, """[{"anilist_id":1,"tvdb_id":401,"season":{"tvdb":0},"episode_offset":{"tvdb":1}},{"anilist_id":2,"tvdb_id":401,"season":{"tvdb":1}}]""");
+        _http.On(Sonarr, """[{"id":9,"tvdbId":401,"monitored":true,"seasons":[{"seasonNumber":1,"monitored":true}]}]""");
+        _http.On("GET /api/v3/episode", "[" + string.Join(",", Enumerable.Range(1, 13).Select(n => $$"""{"id":{{n}},"seasonNumber":0,"episodeNumber":{{n}},"hasFile":true}""")) + "]");
+
+        var card = (await Load(direct: true)).Seasons[0].Items[0];
+        Assert.Equal(("requested", 12, 12), (card.State, card.ArrHave, card.ArrTotal));
+        await Load(direct: true);
+        Assert.Single(_http.Calls, c => c.Path == "/api/v3/episode"); // kept for a minute
+
+        _time.Now += TimeSpan.FromMinutes(2);
+        _http.On("GET /api/v3/episode", "", HttpStatusCode.BadGateway);
+        card = (await Load(direct: true)).Seasons[0].Items[0];
+        Assert.Equal(("missing", true), (card.State, card.Special)); // the page still loads
+    }
+
+    [Fact]
     public async Task Seerr_is_never_asked_for_the_page()
     {
         await Load();

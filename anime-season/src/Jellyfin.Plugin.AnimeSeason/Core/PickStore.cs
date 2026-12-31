@@ -31,6 +31,19 @@ public class PickStore
         }
     }
 
+    public void Remove(int aniListId)
+    {
+        lock (_lock)
+        {
+            var picks = new Dictionary<int, Pick>(_picks);
+            if (picks.Remove(aniListId))
+            {
+                PrivateFile.Write(_path, picks);
+                _picks = picks;
+            }
+        }
+    }
+
     /// <summary>The mapping list with the picks on top.</summary>
     public IReadOnlyDictionary<int, MapEntry> Apply(IReadOnlyDictionary<int, MapEntry> entries)
     {
@@ -44,7 +57,12 @@ public class PickStore
         foreach (var (id, pick) in picks)
         {
             var old = entries.GetValueOrDefault(id) ?? new MapEntry(id, 0, [], 0, 0, 0);
-            all[id] = old with { TvdbId = pick.TvdbId, TvdbSeason = pick.Season, Special = false };
+            if (old.Special && old.TvdbId == pick.TvdbId)
+            {
+                continue; // picked before the list knew it; none of the seasons is right
+            }
+
+            all[id] = old with { TvdbId = pick.TvdbId, TvdbSeason = pick.Season, Special = false, SpecialOf = old.Special ? old.TvdbId : 0 };
         }
 
         return all;

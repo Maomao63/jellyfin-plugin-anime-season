@@ -199,6 +199,7 @@
     card(5, 'Glass Garden', 'missing', { format: 'MOVIE', direct: false, episodes: 1, total: 1, target: { mediaType: 'movie', tmdbId: 1005, season: 0, guessed: false } }),
     card(8, 'Quiet Harbor', 'missing', { checking: true }),
     card(9, 'Iron Valley Part 3', 'missing', { unlisted: true }),
+    card(12, 'Moonlit Blade Specials', 'missing', { format: 'SPECIAL', special: true, episodes: 3, total: 3, arrHave: 1, arrTotal: 3 }),
     card(6, '<img src=x onerror=window.XSS=1>', 'unmapped', { target: null, genres: [], studio: '', score: 0, episodes: 0, start: '', cover: '' })
   ];
   var SEERR = P.get('seerr') || 'ok';
@@ -216,6 +217,7 @@
       if (id === 6 && !given) return json({ series: null, seasons: [], season: 0, guessed: false, missing: false });
       var S = function (n, files, total, on) { return { number: n, files: files, total: total, monitored: on }; };
       var series = { tvdbId: given ? Number(given[1]) : 500 + id, title: given ? 'Picked by hand' : FALL.concat(SEASONS.seasons[1].items).filter(function (c) { return c.aniListId === id; })[0].title, year: 2026, overview: 'What it is about.', inSonarr: id !== 7 && id !== 4, url: id === 3 ? 'http://sonarr.test/series/x' : null };
+      if (id === 12) { series.inSonarr = true; return json({ series: series, seasons: [], season: 0, guessed: false, missing: false, special: true, specialEpisodes: { from: 2, total: 3, files: 1, missing: 2, wanted: false } }); }
       return json({ series: series, season: given ? 0 : id === 4 ? 2 : 1, guessed: id === 4, missing: false, seasons: id === 3 ? [S(1, 2, 8, true)] : given ? [S(1, 12, 12, true), S(2, 0, 12, false)] : [S(1, 0, 0, false), S(2, 0, 0, false)] });
     }
     if (path.indexOf('Sonarr/Search') === 0) return json([{ tvdbId: 901, title: 'Series hit', year: 2026, inSonarr: true }, { tvdbId: 902, title: 'Other hit (2020)', year: 2020, inSonarr: false }]);
@@ -292,6 +294,8 @@
     request: ['as', function () { $('[data-as-id="4"] .asButton').click(); }, function () { $('.asDialog .asPrimary').click(); }],
     monitored: ['as', function () { $('[data-as-id="3"] .asButton').click(); }],
     link: ['as', function () { $('[data-as-id="6"] .asButton').click(); }, function () { $('.asDialog .asList .asRow').click(); }, function () { $('.asDialog .asLink .asPlain').click(); }],
+    special: ['as', function () { $('[data-as-id="12"] .asButton').click(); }],
+    speciallink: ['as', function () { $('[data-as-id="12"] .asButton').click(); }, function () { $('.asDialog .asLinks .asPlain').click(); }, function () { $('.asDialog form button').click(); }, function () { $('.asDialog .asList .asRow').click(); }, function () { $('.asDialog .asLink .asPlain').click(); }],
     movie: ['as', function () { $('[data-as-id="5"] .asButton').click(); }],
     search: ['as', function () { $('[data-as-id="6"] .asButton').click(); }, function () { $('.asDialog form button').click(); }],
     finish: ['as', function () { $('.asFinish').click(); }],

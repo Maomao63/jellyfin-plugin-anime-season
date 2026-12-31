@@ -19,7 +19,7 @@ public class SeriesMatcher
     }
 
     public static bool IsSpecial(Media media, SonarrSeries series, IReadOnlyDictionary<int, MapEntry> entries)
-        => entries.GetValueOrDefault(media.Id) is { Special: true } own && own.TvdbId == series.TvdbId;
+        => entries.GetValueOrDefault(media.Id) is { } own && (own.Special ? own.TvdbId : own.SpecialOf) == series.TvdbId;
 
     /// <summary>The anime's season on TheTVDB as far as it is certain, else 0. The series may not have it yet.</summary>
     public static int OwnSeason(Media media, SonarrSeries series, IReadOnlyDictionary<int, MapEntry> entries)

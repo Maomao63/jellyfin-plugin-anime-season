@@ -29,7 +29,7 @@ public record SonarrSeries(int TvdbId, string Title, IReadOnlyList<SonarrSeason>
     public SonarrSeason? Season(int number) => Seasons.FirstOrDefault(s => s.Number == number);
 }
 
-public record SonarrEpisode(int Id, int SeasonNumber, string? AirDate, bool Monitored);
+public record SonarrEpisode(int Id, int SeasonNumber, string? AirDate, bool Monitored, int EpisodeNumber = 0, bool HasFile = false);
 
 /// <summary>Address and key of one Sonarr.</summary>
 public record SonarrConnection(string BaseUrl, string ApiKey)

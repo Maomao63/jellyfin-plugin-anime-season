@@ -50,7 +50,7 @@ public class LibraryIndex : ILibraryIndex
     private static LibrarySeries ToSeries(BaseItem series, IEnumerable<TvSeason> seasons, IEnumerable<Episode> episodes)
     {
         var files = episodes
-            .Where(e => e is { ParentIndexNumber: > 0, IndexNumber: > 0 })
+            .Where(e => e is { ParentIndexNumber: >= 0, IndexNumber: > 0 })
             .ToLookup(e => e.ParentIndexNumber!.Value, e => new EpisodeFile(e.IndexNumber!.Value, e.IndexNumberEnd));
         var regular = seasons
             .Where(s => s.IndexNumber > 0 && files.Contains(s.IndexNumber.Value))
@@ -58,7 +58,7 @@ public class LibraryIndex : ILibraryIndex
             .Select(g => new LibrarySeason(g.First().Id, g.Key, files[g.Key].ToList()))
             .OrderBy(s => s.Number)
             .ToList();
-        return new LibrarySeries(series.Id, ProviderId(series, MetadataProvider.Tvdb), ProviderId(series, MetadataProvider.Tmdb), regular);
+        return new LibrarySeries(series.Id, ProviderId(series, MetadataProvider.Tvdb), ProviderId(series, MetadataProvider.Tmdb), regular) { Specials = files[0].ToList() };
     }
 
     private static int ProviderId(BaseItem item, MetadataProvider provider)

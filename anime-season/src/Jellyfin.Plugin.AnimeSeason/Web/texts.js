@@ -102,7 +102,16 @@
         'TheTVDB does not list this series any more.': 'TheTVDB führt diese Serie nicht mehr.',
         'TheTVDB does not list this season yet, so nothing was requested.': 'TheTVDB führt diese Staffel noch nicht, deshalb wurde nichts angefragt.',
         'This is already monitored in Sonarr. Nothing was changed.': 'Das wird in Sonarr schon überwacht. Es wurde nichts geändert.',
-        'This is a special, which Sonarr keeps outside the regular seasons. Please add it in Sonarr by hand.': 'Das ist ein Special, das Sonarr außerhalb der normalen Staffeln führt. Bitte von Hand in Sonarr anlegen.',
+        'This is a special, which Sonarr keeps outside the regular seasons. Please switch it on in Sonarr by hand.': 'Das ist ein Special, das Sonarr außerhalb der normalen Staffeln führt. Bitte von Hand in Sonarr einschalten.',
+        'TheTVDB lists this under the specials of its series. Click for details.': 'TheTVDB führt das unter den Specials der Serie. Klicken für Details.',
+        'This is a special.': 'Das ist ein Special.', 'Nothing to do.': 'Es ist nichts zu tun.', 'What is missing is monitored. Nothing to do.': 'Was fehlt, wird überwacht. Es ist nichts zu tun.',
+        'In Sonarr these are episodes {0} to {1} of the specials; {2} of {3} are there.': 'In Sonarr sind das die Folgen {0} bis {1} der Specials, {2} von {3} sind da.',
+        'In Sonarr this is episode {0} of the specials; {1} of {2} is there.': 'In Sonarr ist das Folge {0} der Specials, {1} von {2} ist da.',
+        'Its first episode is there. How many there will be is not known yet.': 'Die erste Folge ist da. Wie viele es werden, steht noch nicht fest.',
+        'TheTVDB does not list the others yet.': 'Die übrigen führt TheTVDB noch nicht.',
+        'Specials are not requested here. Please switch the episodes on in Sonarr by hand.': 'Specials werden hier nicht angefragt. Bitte die Folgen von Hand in Sonarr einschalten.',
+        'Specials are not requested here. Please add the series in Sonarr by hand and switch the episodes on there.': 'Specials werden hier nicht angefragt. Bitte die Serie von Hand in Sonarr anlegen und die Folgen dort einschalten.',
+        'Is this the right series? Save it, without changing anything in Sonarr.': 'Ist das die richtige Serie? Speichere sie, ohne in Sonarr etwas zu ändern.',
         'Match saved.': 'Zuordnung gespeichert.', 'Added to Sonarr.': 'In Sonarr angelegt.', 'Season switched on in Sonarr.': 'Staffel in Sonarr eingeschaltet.',
         'The season is monitored, but Sonarr did not start the search. Please start it there.': 'Die Staffel wird überwacht, aber Sonarr hat die Suche nicht gestartet. Bitte dort starten.'
     };

@@ -39,6 +39,9 @@ public record Card(
     /// <summary>Gets a value indicating whether the series is known, but TheTVDB does not list this season yet.</summary>
     public bool Unlisted { get; init; }
 
+    /// <summary>Gets a value indicating whether it is one of the specials of its series, which are not requested.</summary>
+    public bool Special { get; init; }
+
     /// <summary>Gets the episodes of its season that Sonarr has a file for.</summary>
     public int ArrHave { get; init; }
 
@@ -182,7 +185,10 @@ public static partial class Catalog
         var target = Targets.Tmdb(media, entries);
         direct = direct && media.Format != "MOVIE" && target?.MediaType != Targets.Movie;
         var total = media.Episodes ?? 0;
-        var have = library.FindMovie(MovieIds(media, entries)) is not null ? 1 : EpisodesInLibrary(media, entries, known, library);
+        var special = media.Format != "MOVIE" && entries.GetValueOrDefault(media.Id) is { Special: true };
+        var found = special ? arr.Specials.GetValueOrDefault(media.Id) : null;
+        var have = library.FindMovie(MovieIds(media, entries)) is not null ? 1 : special ? Specials.InLibrary(media, entries[media.Id], found, library)
+            : EpisodesInLibrary(media, entries, known, library);
         if (total > 0)
         {
             have = Math.Min(have, total);
@@ -222,9 +228,10 @@ public static partial class Catalog
         {
             Direct = direct,
             Checking = checking && (state is CardState.Missing or CardState.Unmapped),
-            Unlisted = direct && state == CardState.Missing && IsUnlisted(media, entries, arr),
-            ArrHave = season?.FileCount ?? 0,
-            ArrTotal = season?.TotalCount ?? 0,
+            Special = direct && special && state == CardState.Missing,
+            Unlisted = direct && !special && state == CardState.Missing && IsUnlisted(media, entries, arr),
+            ArrHave = found?.Files ?? season?.FileCount ?? 0,
+            ArrTotal = found?.Total ?? season?.TotalCount ?? 0,
         };
     }
 
@@ -241,9 +248,13 @@ public static partial class Catalog
             return arr.Films.Any(f => ids.Contains(f.TmdbId) && (f.Monitored || f.HasFile));
         }
 
+        if (entries.GetValueOrDefault(media.Id) is { Special: true })
+        {
+            return arr.Specials.GetValueOrDefault(media.Id) is { } found && (found.Wanted || (found.Files > 0 && found.Missing == 0 && found.Files >= found.Total));
+        }
+
         if (SonarrSeriesOf(media, entries) is not var (tvdbId, number)
-            || !arr.Series.TryGetValue(tvdbId, out var show)
-            || (entries.TryGetValue(media.Id, out var own) && own.Special))
+            || !arr.Series.TryGetValue(tvdbId, out var show))
         {
             return false;
         }
@@ -262,12 +273,11 @@ public static partial class Catalog
             && (show.TakesNewSeasons || show.Seasons.MaxBy(s => s.Number) is { Monitored: true } last && last.FileCount < last.TotalCount);
     }
 
-    /// <summary>A sequel of a series Sonarr has, whose own season it does not have, or a special.</summary>
+    /// <summary>A sequel of a series Sonarr has, whose own season it does not have.</summary>
     private static bool IsUnlisted(Media media, IReadOnlyDictionary<int, MapEntry> entries, ArrSnapshot arr)
-        => entries.GetValueOrDefault(media.Id) is { Special: true }
-            || (SonarrSeriesOf(media, entries) is var (tvdbId, number)
-                && arr.Series.TryGetValue(tvdbId, out var show)
-                && (number > 0 ? show.Season(number) is null : media.Prequels().Count > 0));
+        => SonarrSeriesOf(media, entries) is var (tvdbId, number)
+            && arr.Series.TryGetValue(tvdbId, out var show)
+            && (number > 0 ? show.Season(number) is null : media.Prequels().Count > 0);
 
     /// <summary>The anime's season in Sonarr, or null.</summary>
     private static SonarrSeason? SeasonOf(Media media, IReadOnlyDictionary<int, MapEntry> entries, ArrSnapshot arr)

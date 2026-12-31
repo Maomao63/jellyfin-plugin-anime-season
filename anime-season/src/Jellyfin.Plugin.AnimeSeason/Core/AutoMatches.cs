@@ -53,8 +53,13 @@ public class AutoMatches
         foreach (var (id, match) in _matches.Where(m => m.Value.TvdbId > 0))
         {
             var old = entries.GetValueOrDefault(id) ?? new MapEntry(id, 0, [], 0, 0, 0);
+            if (old.Special)
+            {
+                continue; // matched before the list knew it
+            }
+
             var season = match.Season == 0 && old.TvdbId == match.TvdbId ? old.TvdbSeason : match.Season;
-            all[id] = old with { TvdbId = match.TvdbId, TvdbSeason = season, Special = false };
+            all[id] = old with { TvdbId = match.TvdbId, TvdbSeason = season };
         }
 
         return all;

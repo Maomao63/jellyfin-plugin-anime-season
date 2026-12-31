@@ -302,14 +302,15 @@
             text = item.direct ? t('In Sonarr') + (item.arrTotal > 0 ? ' · ' + item.arrHave + '/' + item.arrTotal : '') : t('Requested');
             locked = !direct;
         } else {
-            text = t(item.checking ? 'Checking …' : item.unlisted ? 'Not listed yet' : item.state === 'unmapped' ? 'Search & request' : 'Request');
+            text = item.special ? 'Special' + (item.arrTotal > 0 ? ' · ' + item.arrHave + '/' + item.arrTotal : '')
+                : t(item.checking ? 'Checking …' : item.unlisted ? 'Not listed yet' : item.state === 'unmapped' ? 'Search & request' : 'Request');
             locked = item.checking || (item.direct ? !direct : !(isFilm(item) ? state.data.canRequestFilms : item.target ? state.data.seriesVia === 'seerr' : state.data.seerr === 'ok' && (state.data.canRequestFilms || state.data.seriesVia === 'seerr')));
         }
         return el('button', {
             type: 'button',
-            class: 'asButton' + ((item.state === 'missing' || item.state === 'unmapped') && !item.checking && !item.unlisted ? ' asPrimary' : ''),
+            class: 'asButton' + ((item.state === 'missing' || item.state === 'unmapped') && !item.checking && !item.unlisted && !item.special ? ' asPrimary' : ''),
             disabled: locked,
-            title: item.unlisted && !item.checking && direct ? t('TheTVDB does not seem to list this yet. Click to look yourself.') : null,
+            title: item.special && direct ? t('TheTVDB lists this under the specials of its series. Click for details.') : item.unlisted && !item.checking && direct ? t('TheTVDB does not seem to list this yet. Click to look yourself.') : null,
             text: text,
             onclick: function () {
                 if (item.direct) openSonarr(item);
@@ -549,7 +550,7 @@
 
         var own = match.seasons.filter(function (s) { return s.number === match.season; })[0];
         var open = match.seasons.filter(function (s) { return !s.monitored; });
-        var hint = match.special ? t('This is a special, which Sonarr keeps outside the regular seasons. Please add it in Sonarr by hand.')
+        var hint = match.special ? specialText(match)
             : !match.seasons.length ? t('TheTVDB lists no season of this series yet. Please try again later.')
             : match.missing && !open.length ? t('TheTVDB does not seem to list this season yet. Please try again later.')
             : !open.length ? ''
@@ -581,7 +582,7 @@
         d.body.appendChild(el('p', { class: 'asLinks' },
             safeUrl(series.url) && el('a', { href: series.url, target: '_blank', rel: 'noopener noreferrer', text: t('Open in Sonarr') }),
             el('button', { type: 'button', class: 'asPlain', text: t('Wrong series? Search'), onclick: function () { searchSonarr(item); } })));
-        if (series.inSonarr && match.seasons.length && (picked || !own)) d.body.appendChild(linkRow(d, item, match));
+        if (match.special ? picked : series.inSonarr && match.seasons.length && (picked || !own)) d.body.appendChild(linkRow(d, item, match));
         if (!open.length) return;
         ok.addEventListener('click', function () {
             var numbers = chosen();
@@ -592,18 +593,43 @@
         update();
     }
 
-    /** For a series Sonarr has under a title that could not be matched. */
+    /** Where a special is in Sonarr and how far; it is not requested here. */
+    function specialText(match) {
+        var s = match.specialEpisodes || { total: 0 };
+        var text = [t('This is a special.')];
+        if (s.total > 0) {
+            text.push(s.total > 1 ? t('In Sonarr these are episodes {0} to {1} of the specials; {2} of {3} are there.', s.from, s.from + s.total - 1, s.files, s.total)
+                : t('In Sonarr this is episode {0} of the specials; {1} of {2} is there.', s.from, s.files, s.total));
+        }
+        text.push(s.total > 0 && s.files >= s.total ? t('Nothing to do.')
+            : s.wanted ? t('What is missing is monitored. Nothing to do.')
+            : s.files > 0 && !s.total ? t('Its first episode is there. How many there will be is not known yet.')
+            : s.total > 0 && !s.missing ? t('TheTVDB does not list the others yet.')
+            : match.series.inSonarr ? t('Specials are not requested here. Please switch the episodes on in Sonarr by hand.')
+            : t('Specials are not requested here. Please add the series in Sonarr by hand and switch the episodes on there.'));
+        return text.join(' ');
+    }
+
+    /** For a series Sonarr has under a title that could not be matched, or a special's own series after a wrong pick. */
     function linkRow(d, item, match) {
+        if (match.special) {
+            return el('div', { class: 'asLink' },
+                el('p', { class: 'asMeta', text: t('Is this the right series? Save it, without changing anything in Sonarr.') }),
+                saveButton(0));
+        }
         var pick = el('select', { class: 'asInput', 'aria-label': t('Season') }, match.seasons.map(function (s) {
             return el('option', { value: s.number, selected: s.number === match.season, text: t('Season {0}', s.number) });
         }));
         return el('div', { class: 'asLink' },
             el('p', { class: 'asMeta', text: t('Already in Sonarr? Save which season this is, without changing anything there.') }),
             pick,
-            el('button', { type: 'button', class: 'asPlain', text: t('Only save the match'), onclick: function () {
+            saveButton());
+        function saveButton(season) {
+            return el('button', { type: 'button', class: 'asPlain', text: t('Only save the match'), onclick: function () {
                 d.dialog.close();
-                send(item, { aniListId: item.aniListId, tvdbId: match.series.tvdbId, seasons: [Number(pick.value)], link: true }, 'Sonarr/Requests');
-            } }));
+                send(item, { aniListId: item.aniListId, tvdbId: match.series.tvdbId, seasons: [season === undefined ? Number(pick.value) : season], link: true }, 'Sonarr/Requests');
+            } });
+        }
     }
 
     function runFinish() {

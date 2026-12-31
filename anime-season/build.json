@@ -6,5 +6,5 @@
   "targetAbi": "12.4.0.0",
   "overview": "The anime season on your home screen: see what you have and request the rest",
   "description": "Adds a tab with the current and the next anime season from AniList. It shows what is in your library or already monitored in Sonarr and Radarr, and requests the rest: series straight in Sonarr with TheTVDB's seasons, films through Seerr. Optionally it collects finished anime in a category of the Watchlist plugin. Requires the File Transformation plugin.",
-  "changelog": "Titles that are already in Sonarr or Radarr are no longer offered for request. The plugin now matches titles the mapping list does not know in the background, also by their original title; until that is done they show \"Checking ...\". Sequels whose season TheTVDB does not list yet show \"Not listed yet\"."
+  "changelog": "Specials (season 0 on TheTVDB) show the state of their own episodes in Sonarr and in your library. Before, they showed \"Not listed yet\" even if you had them. The dialog says which episodes they are. Specials are still not requested here."
 }

@@ -48,6 +48,17 @@ public class MappingTests
     }
 
     [Fact]
+    public async Task Special_keeps_its_place()
+    {
+        _http.On(Route, """[{"anilist_id":1,"tvdb_id":400,"season":{"tvdb":0},"episode_offset":{"tvdb":1}},{"anilist_id":2,"tvdb_id":400,"season":{"tvdb":0},"episode_offset":{"tmdb":3}}]""");
+
+        var entries = await new MappingStore(_http.Client, _time).EntriesAsync(Ct);
+
+        Assert.Equal((true, 1), (entries[1].Special, entries[1].TvdbOffset));
+        Assert.Equal((true, 0), (entries[2].Special, entries[2].TvdbOffset));
+    }
+
+    [Fact]
     public async Task Failed_refresh_keeps_old_list()
     {
         _http.On(Route, Json);
