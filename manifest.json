@@ -3,6 +3,14 @@
     "guid": "6b0c2f7e-3f0f-4d53-9a55-1c7f4e2b8d10",
     "versions": [
       {
+        "version": "1.0.4.0",
+        "changelog": "Tidier covers: every tag has its fixed place. The format is at the top left, the score at the top right. At the bottom, centred, are two lines on every card: whether the series is there, and its state, for example \"In Sonarr - 0/24 episodes\".",
+        "targetAbi": "12.4.0.0",
+        "sourceUrl": "https://github.com/Maomao63/jellyfin-plugin-anime-season/releases/download/anime-season-v1.0.4.0/anime-season_1.0.4.0.zip",
+        "checksum": "276279ebe518cd04b7910c2ddbecc09a",
+        "timestamp": "2026-12-31T20:24:48Z"
+      },
+      {
         "version": "1.0.3.0",
         "changelog": "Cards show the state with the episodes, for example \"Available - 12/12 episodes\", and tags on the cover: whether the series is in your library, its state in Sonarr and the score. New card layout with title, romaji title, genres and studio.",
         "targetAbi": "12.4.0.0",
