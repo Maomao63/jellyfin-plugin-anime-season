@@ -124,7 +124,7 @@ dotnet run --project tests/Watchlist.Tests
 <details>
 <summary><b>API</b></summary>
 
-All endpoints require a signed-in user and only touch that user's list.
+These endpoints require a signed-in user and only touch that user's list.
 
 | Method | Path | Body |
 | --- | --- | --- |
@@ -135,6 +135,16 @@ All endpoints require a signed-in user and only touch that user's list.
 | DELETE | `/Watchlist/Categories/{id}` | – |
 | POST | `/Watchlist/Categories/Order` | `{ "ids": ["...", "..."] }` |
 | POST | `/Watchlist/Items/{itemId}` | `{ "categoryIds": ["..."] }` (empty = remove) |
+
+Administrators and API keys can do the same for any user, for example to keep a list in sync with another server:
+
+| Method | Path | Body |
+| --- | --- | --- |
+| GET | `/Watchlist/Users/{userId}` | – |
+| POST | `/Watchlist/Users/{userId}/Categories` | `{ "name": "..." }` |
+| POST | `/Watchlist/Users/{userId}/Categories/{id}/Rename` | `{ "name": "..." }` |
+| DELETE | `/Watchlist/Users/{userId}/Categories/{id}` | – |
+| POST | `/Watchlist/Users/{userId}/Categories/{id}/Items` | `{ "add": ["..."], "remove": ["..."] }` (one unknown item in `add` = 404, nothing is changed) |
 </details>
 
 <details>
