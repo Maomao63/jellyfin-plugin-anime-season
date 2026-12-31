@@ -48,7 +48,7 @@ You need **Jellyfin 12.4 or newer** and an administrator account.
 
 Jellyfin looks for new versions by itself with the scheduled task **Update Plugins** and installs them. They become active the next time Jellyfin restarts.
 
-Do you have Watchlist from its former repository `jellyfin-plugin-watchlist`? Add the repository above and remove the old one. Your lists stay.
+Watchlist is also available on its own from [jellyfin-plugin-watchlist](https://github.com/Maomao63/jellyfin-plugin-watchlist), always in the same versions. If you add this repository, remove that one. Your lists stay.
 
 ## 📱 Where they work
 
