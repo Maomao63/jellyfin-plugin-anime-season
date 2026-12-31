@@ -174,7 +174,7 @@ public class SonarrClient
             Id = series.Id,
             FirstAired = series.FirstAired is { Length: >= 10 } aired ? aired[..10] : string.Empty,
             Overview = series.Overview ?? string.Empty,
-            AltTitles = (series.AlternateTitles ?? []).Select(t => t.Title).OfType<string>().ToList(),
+            AltTitles = (series.AlternateTitles ?? []).Select(t => t.Title).Prepend(series.OriginalTitle).OfType<string>().ToList(), // the original title since Sonarr 5
             Genres = series.Genres ?? [],
         };
     }
@@ -183,6 +183,7 @@ public class SonarrClient
         int Id,
         int TvdbId,
         string? Title,
+        string? OriginalTitle,
         string? TitleSlug,
         int Year,
         bool Monitored,

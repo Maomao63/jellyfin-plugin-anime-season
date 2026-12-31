@@ -35,6 +35,15 @@ public class CatalogTests
     }
 
     [Fact]
+    public void Undated_film_in_radarr_is_recognised()
+    {
+        var film = TestData.Media(1, "MOVIE", prequels: 9) with { Title = new MediaTitle("Pole", null, "ポールプリンセス!!"), StartDate = new FuzzyDate(2027, 1, 29) };
+        var arr = Radarr(77, true, false, 0, "ポールプリンセス!!");
+
+        Assert.Equal([77], Catalog.WithTitles([film], new Dictionary<int, MapEntry>(), arr)[1].TmdbMovies);
+    }
+
+    [Fact]
     public void Alternative_titles_never_make_a_sequel_season_one()
     {
         var show = new SonarrSeries(400, "Foo", [new(1, 12, 12, true, true)], 2025, true) { AltTitles = ["Foo 2nd Season", "Fuu"] };
@@ -57,8 +66,9 @@ public class CatalogTests
         Assert.Equal("requested", Direct(3).State);
         Assert.False(Direct(1, "MOVIE").Direct);
 
-        // Without a TMDB title it can still be requested
-        Assert.Equal("missing", Catalog.Build(Fall, [TestData.Media(1)], new Dictionary<int, MapEntry>(), new Dictionary<int, Media>(), Empty, arr, true).Items[0].State);
+        // A TMDB title is not needed, a series on TheTVDB is
+        Assert.Equal("missing", Catalog.Build(Fall, [TestData.Media(1)], new Dictionary<int, MapEntry> { [1] = TestData.Tvdb(1, 999, 1) }, new Dictionary<int, Media>(), Empty, arr, true).Items[0].State);
+        Assert.Equal("unmapped", Catalog.Build(Fall, [TestData.Media(1)], new Dictionary<int, MapEntry>(), new Dictionary<int, Media>(), Empty, arr, true).Items[0].State);
     }
 
     [Fact]

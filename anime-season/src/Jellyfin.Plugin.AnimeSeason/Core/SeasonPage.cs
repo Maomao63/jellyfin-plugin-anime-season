@@ -3,9 +3,10 @@ namespace Jellyfin.Plugin.AnimeSeason.Core;
 /// <summary>
 /// Everything the tab shows. Seerr is "ok" or "off" (not set up); it is only asked
 /// when somebody requests something. SeriesVia says where this user requests series: "sonarr",
-/// "seerr" or "" for nowhere. Nothing can be requested while it is unclear what the user already has.
+/// "seerr" or "" for nowhere. Resolving: some titles are still being matched, so ask again soon.
+/// Nothing can be requested while it is unclear what the user already has.
 /// </summary>
-public record SeasonPageView(IReadOnlyList<SeasonView> Seasons, string Seerr, string SeriesVia, bool CanRequestFilms, IReadOnlyList<string> Warnings)
+public record SeasonPageView(IReadOnlyList<SeasonView> Seasons, string Seerr, string SeriesVia, bool CanRequestFilms, IReadOnlyList<string> Warnings, bool Resolving = false)
 {
     /// <summary>For users who do not manage the server: no addresses of Sonarr and Radarr.</summary>
     public SeasonPageView WithoutArrLinks()
@@ -23,9 +24,11 @@ public class SeasonPage
     private readonly ILibraryIndex _library;
     private readonly Func<bool> _seerrReady;
     private readonly PickStore? _picks;
+    private readonly AutoMatches? _matches;
+    private readonly TimeSpan _patience;
     private readonly TimeProvider _time;
 
-    public SeasonPage(AniListClient aniList, MappingStore mapping, ArrStatus arr, ILibraryIndex library, Func<bool> seerrReady, TimeProvider time, PickStore? picks = null)
+    public SeasonPage(AniListClient aniList, MappingStore mapping, ArrStatus arr, ILibraryIndex library, Func<bool> seerrReady, TimeProvider time, PickStore? picks = null, AutoMatches? matches = null, TimeSpan? patience = null)
     {
         _aniList = aniList;
         _mapping = mapping;
@@ -34,6 +37,8 @@ public class SeasonPage
         _seerrReady = seerrReady;
         _time = time;
         _picks = picks;
+        _matches = matches;
+        _patience = patience ?? TimeSpan.FromSeconds(3);
     }
 
     /// <param name="userId">The user the page is for.</param>
@@ -57,10 +62,23 @@ public class SeasonPage
             warnings.Add(ex.Message + " Titles you have are not recognised, so requests are blocked.");
         }
 
-        entries = _picks?.Apply(entries) ?? entries;
         var media = lists.SelectMany(l => l.Media).ToList();
         var arr = await arrStatus.ConfigureAwait(false);
         warnings.AddRange(arr.Warnings);
+        var checking = new HashSet<int>();
+        if (complete && arr.Series.Count > 0 && _matches is not null)
+        {
+            var listed = _picks?.Apply(entries) ?? entries;
+            if (_matches.Pending(media, listed, arr.Series) is { Count: > 0 } pending)
+            {
+                await Task.WhenAny(_matches.Start(pending, listed, arr.Series), Task.Delay(_patience, _time, cancellationToken)).ConfigureAwait(false);
+                checking = _matches.Pending(media, listed, arr.Series).Select(m => m.Id).ToHashSet();
+            }
+
+            entries = _matches.Apply(entries);
+        }
+
+        entries = _picks?.Apply(entries) ?? entries;
         entries = Catalog.WithTitles(media, entries, arr);
         var library = new LibrarySnapshot([], []);
         try
@@ -90,11 +108,12 @@ public class SeasonPage
 
         var ready = _seerrReady();
         return new SeasonPageView(
-            lists.Select(l => Catalog.Build(l.Season, l.Media, entries, known, library, arr, direct)).ToList(),
+            lists.Select(l => Catalog.Build(l.Season, l.Media, entries, known, library, arr, direct, checking)).ToList(),
             ready ? "ok" : "off",
             !complete ? string.Empty : direct ? "sonarr" : ready ? "seerr" : string.Empty,
             complete && ready,
-            warnings);
+            warnings,
+            checking.Count > 0);
     }
 
     private async Task<List<(Season Season, IReadOnlyList<Media> Media)>> ListsAsync(List<string> warnings, CancellationToken cancellationToken)

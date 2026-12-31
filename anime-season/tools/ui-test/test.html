@@ -197,13 +197,16 @@
     card(3, 'Harbor Lights', 'requested', { arrHave: 2, arrTotal: 8 }),
     card(4, 'Paper Moon City: The Very Long Title That Needs Two Lines And More', 'missing', { titleRomaji: 'Kami no Tsuki', target: { mediaType: 'tv', tmdbId: 1004, season: 2, guessed: true } }),
     card(5, 'Glass Garden', 'missing', { format: 'MOVIE', direct: false, episodes: 1, total: 1, target: { mediaType: 'movie', tmdbId: 1005, season: 0, guessed: false } }),
+    card(8, 'Quiet Harbor', 'missing', { checking: true }),
+    card(9, 'Iron Valley Part 3', 'missing', { unlisted: true }),
     card(6, '<img src=x onerror=window.XSS=1>', 'unmapped', { target: null, genres: [], studio: '', score: 0, episodes: 0, start: '', cover: '' })
   ];
   var SEERR = P.get('seerr') || 'ok';
-  var SEASONS = { isAdmin: !P.get('user'), finishEnabled: !P.get('user'), seerr: SEERR, seriesVia: VIA, canRequestFilms: SEERR === 'ok', warnings: P.get('warn') ? ['Winter 2027: AniList cannot be reached right now.', 'Radarr is not set up in the plugin settings yet. Requested films are therefore not marked.'] : [],
+  var SEASONS = { isAdmin: !P.get('user'), finishEnabled: !P.get('user'), seerr: SEERR, resolving: true, seriesVia: VIA, canRequestFilms: SEERR === 'ok', warnings: P.get('warn') ? ['Winter 2027: AniList cannot be reached right now.', 'Radarr is not set up in the plugin settings yet. Requested films are therefore not marked.'] : [],
     seasons: [{ key: '2026-FALL', label: 'Fall 2026', items: FALL }, { key: '2027-WINTER', label: 'Winter 2027', items: [card(7, 'Starfall Academy', 'missing', { status: 'NOT_YET_RELEASED', start: '2027-01' })] }] };
-  var POSTS = [];
+  var POSTS = [], SEASON_CALLS = 0;
   function seasonApi(path, method, opts) {
+    if (path === 'Seasons' && ++SEASON_CALLS > 1) { SEASONS.resolving = false; FALL[5].checking = false; FALL[5].state = 'requested'; }
     if (path === 'Seasons') return P.get('down') ? Promise.resolve(new Response('{"message":"AniList cannot be reached right now."}', { status: 422 })) : json(SEASONS);
     if (path.indexOf('Series/') === 0) return json([{ number: 1, name: 'Season 1', episodes: 12, requestable: false }, { number: 2, name: 'Season 2', episodes: 12, requestable: true }, { number: 3, name: 'Season 3', episodes: 0, requestable: true }]);
     if (path.indexOf('Search') === 0) return json([{ mediaType: 'tv', tmdbId: 9, title: 'Series hit', year: 2026 }, { mediaType: 'movie', tmdbId: 10, title: 'Film hit', year: 2025 }]);

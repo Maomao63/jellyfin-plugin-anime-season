@@ -33,6 +33,12 @@ public record Card(
     /// <summary>Gets a value indicating whether the title is requested in Sonarr, not in Seerr.</summary>
     public bool Direct { get; init; }
 
+    /// <summary>Gets a value indicating whether its place in Sonarr is still being found out.</summary>
+    public bool Checking { get; init; }
+
+    /// <summary>Gets a value indicating whether the series is known, but TheTVDB does not list this season yet.</summary>
+    public bool Unlisted { get; init; }
+
     /// <summary>Gets the episodes of its season that Sonarr has a file for.</summary>
     public int ArrHave { get; init; }
 
@@ -137,6 +143,7 @@ public static partial class Catalog
     /// <param name="library">What the user has in Jellyfin.</param>
     /// <param name="arr">What Sonarr and Radarr hold.</param>
     /// <param name="direct">Whether the user requests series in Sonarr.</param>
+    /// <param name="checking">Anime that are still being matched.</param>
     public static SeasonView Build(
         Season season,
         IReadOnlyList<Media> media,
@@ -144,8 +151,9 @@ public static partial class Catalog
         IReadOnlyDictionary<int, Media> known,
         LibrarySnapshot library,
         ArrSnapshot arr,
-        bool direct = false)
-        => new(season.Key, season.Label, media.Select(m => BuildCard(m, entries, known, library, arr, direct)).ToList());
+        bool direct = false,
+        IReadOnlySet<int>? checking = null)
+        => new(season.Key, season.Label, media.Select(m => BuildCard(m, entries, known, library, arr, direct, checking?.Contains(m.Id) == true)).ToList());
 
     /// <summary>
     /// AniList descriptions contain line breaks, tags and entities even when asked for plain text.
@@ -167,7 +175,8 @@ public static partial class Catalog
         IReadOnlyDictionary<int, Media> known,
         LibrarySnapshot library,
         ArrSnapshot arr,
-        bool direct)
+        bool direct,
+        bool checking)
     {
         // Films stay with Seerr, also those the list files under another format
         var target = Targets.Tmdb(media, entries);
@@ -181,7 +190,7 @@ public static partial class Catalog
 
         var state = have > 0 ? CardState.Present
             : IsRequested(media, entries, arr, direct) ? CardState.Requested
-            : target is null && !direct ? CardState.Unmapped
+            : (direct ? Targets.Tvdb(media, entries) is null : target is null) ? CardState.Unmapped
             : CardState.Missing;
 
         var season = SeasonOf(media, entries, arr);
@@ -212,6 +221,8 @@ public static partial class Catalog
             LinkOf(media, entries, arr))
         {
             Direct = direct,
+            Checking = checking && (state is CardState.Missing or CardState.Unmapped),
+            Unlisted = direct && state == CardState.Missing && IsUnlisted(media, entries, arr),
             ArrHave = season?.FileCount ?? 0,
             ArrTotal = season?.TotalCount ?? 0,
         };
@@ -250,6 +261,13 @@ public static partial class Catalog
             && show.Monitored
             && (show.TakesNewSeasons || show.Seasons.MaxBy(s => s.Number) is { Monitored: true } last && last.FileCount < last.TotalCount);
     }
+
+    /// <summary>A sequel of a series Sonarr has, whose own season it does not have, or a special.</summary>
+    private static bool IsUnlisted(Media media, IReadOnlyDictionary<int, MapEntry> entries, ArrSnapshot arr)
+        => entries.GetValueOrDefault(media.Id) is { Special: true }
+            || (SonarrSeriesOf(media, entries) is var (tvdbId, number)
+                && arr.Series.TryGetValue(tvdbId, out var show)
+                && (number > 0 ? show.Season(number) is null : media.Prequels().Count > 0));
 
     /// <summary>The anime's season in Sonarr, or null.</summary>
     private static SonarrSeason? SeasonOf(Media media, IReadOnlyDictionary<int, MapEntry> entries, ArrSnapshot arr)
@@ -294,7 +312,7 @@ public static partial class Catalog
             .Concat(media.Prequels().Count == 0 ? media.Synonyms ?? [] : []);
         var hits = names
             .SelectMany(t => titles[Normalized(t)])
-            .Where(x => media.StartDate?.Year is { } start && Math.Abs(year(x) - start) <= 1)
+            .Where(x => media.StartDate?.Year is { } start && (Math.Abs(year(x) - start) <= 1 || (year(x) == 0 && (media.Format == "MOVIE" || media.Prequels().Count == 0)))) // 0: not dated yet
             .Distinct()
             .ToList();
         return hits.Count == 1 ? hits[0] : null;

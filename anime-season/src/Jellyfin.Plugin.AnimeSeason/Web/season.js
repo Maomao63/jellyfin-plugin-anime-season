@@ -148,8 +148,28 @@
         }).then(function () {
             state.loading = null;
             render();
+            askAgain();
         });
         return state.loading;
+    }
+
+    // Titles are matched in the background; ask again until that is done
+    var rounds = 0;
+    function askAgain() {
+        if (!state.data || !state.data.resolving) {
+            rounds = 0;
+            return;
+        }
+        if (++rounds > 60) return;
+        setTimeout(function () {
+            // Not under an open dialog, and only while somebody looks
+            if (document.hidden || document.querySelector('.asDialog[open]') || !visibleContent()) {
+                rounds--;
+                askAgain();
+            } else {
+                load(true);
+            }
+        }, 3000);
     }
 
     function matches(item) {
@@ -282,13 +302,14 @@
             text = item.direct ? t('In Sonarr') + (item.arrTotal > 0 ? ' · ' + item.arrHave + '/' + item.arrTotal : '') : t('Requested');
             locked = !direct;
         } else {
-            text = t(item.state === 'unmapped' ? 'Search & request' : 'Request');
-            locked = item.direct ? !direct : !(isFilm(item) ? state.data.canRequestFilms : item.target ? state.data.seriesVia === 'seerr' : state.data.seerr === 'ok' && (state.data.canRequestFilms || state.data.seriesVia === 'seerr'));
+            text = t(item.checking ? 'Checking …' : item.unlisted ? 'Not listed yet' : item.state === 'unmapped' ? 'Search & request' : 'Request');
+            locked = item.checking || (item.direct ? !direct : !(isFilm(item) ? state.data.canRequestFilms : item.target ? state.data.seriesVia === 'seerr' : state.data.seerr === 'ok' && (state.data.canRequestFilms || state.data.seriesVia === 'seerr')));
         }
         return el('button', {
             type: 'button',
-            class: 'asButton' + (item.state === 'missing' || item.state === 'unmapped' ? ' asPrimary' : ''),
+            class: 'asButton' + ((item.state === 'missing' || item.state === 'unmapped') && !item.checking && !item.unlisted ? ' asPrimary' : ''),
             disabled: locked,
+            title: item.unlisted && !item.checking && direct ? t('TheTVDB does not seem to list this yet. Click to look yourself.') : null,
             text: text,
             onclick: function () {
                 if (item.direct) openSonarr(item);

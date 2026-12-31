@@ -72,7 +72,7 @@ def add_to_manifest(plugin, info, version, archive):
         "timestamp": now(),
     }
     entry["versions"] = [release] + [v for v in entry["versions"] if v["version"] != version]
-    manifest.sort(key=lambda p: p["name"])
+    manifest.sort(key=lambda p: p["name"])  # the badges in the READMEs go by position
     path.write_text(json.dumps(manifest, indent=2, ensure_ascii=False) + "\n")
 
 

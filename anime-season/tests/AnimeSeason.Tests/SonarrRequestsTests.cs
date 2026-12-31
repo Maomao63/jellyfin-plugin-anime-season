@@ -39,7 +39,10 @@ public sealed class SonarrRequestsTests : IDisposable
         _http.On("POST /api/v3/command", "{}", HttpStatusCode.Created);
         var time = new FakeTime(new DateTimeOffset(2026, 12, 31, 12, 0, 0, TimeSpan.Zero));
         _picks = new PickStore(_folder);
-        _requests = new SonarrRequests(new AniListClient(_http.Client, time), new MappingStore(_http.Client, time), new SonarrClient(_http.Client), _picks, () => _settings, time);
+        var aniList = new AniListClient(_http.Client, time);
+        var sonarr = new SonarrClient(_http.Client);
+        var matcher = new SeriesMatcher(aniList, sonarr);
+        _requests = new SonarrRequests(aniList, new MappingStore(_http.Client, time), sonarr, matcher, new AutoMatches(_folder, aniList, matcher, () => _settings?.Sonarr, time), _picks, () => _settings, time);
     }
 
     private static CancellationToken Ct => TestContext.Current.CancellationToken;

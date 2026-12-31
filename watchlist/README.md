@@ -10,6 +10,9 @@
 
 <p align="center">
   <img src="https://img.shields.io/badge/Jellyfin-12.4%2B-AA5CC3?logo=jellyfin&logoColor=00A4DC&labelColor=black" alt="Jellyfin 12.4+">
+  <a href="https://github.com/Maomao63/jellyfin-plugin-anime-season/releases"><img src="https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2FMaomao63%2Fjellyfin-plugin-anime-season%2Fmain%2Fmanifest.json&query=%24%5B1%5D.versions%5B0%5D.version&label=Release&prefix=v&labelColor=black&color=00A4DC" alt="Watchlist: latest version"></a>
+  <a href="https://github.com/Maomao63/jellyfin-plugin-anime-season/releases"><img src="https://img.shields.io/github/downloads/Maomao63/jellyfin-plugin-anime-season/total?label=Downloads&labelColor=black&color=AA5CC3" alt="Downloads of both plugins"></a>
+  <a href="https://github.com/Maomao63/jellyfin-plugin-anime-season/stargazers"><img src="https://img.shields.io/github/stars/Maomao63/jellyfin-plugin-anime-season?style=flat&label=Stars&labelColor=black&color=f2b84b" alt="Stars"></a>
   <a href="../LICENSE"><img src="https://img.shields.io/github/license/Maomao63/jellyfin-plugin-anime-season?label=License&labelColor=black&color=555" alt="License GPL-3.0"></a>
 </p>
 

@@ -41,6 +41,12 @@ public class PluginServiceRegistrator : IPluginServiceRegistrator
                 () => settings.Current.Arr,
                 TimeProvider.System);
         });
+        serviceCollection.AddSingleton<SeriesMatcher>();
+        serviceCollection.AddSingleton(s =>
+        {
+            var settings = s.GetRequiredService<SettingsStore>();
+            return new AutoMatches(DataFolder(), s.GetRequiredService<AniListClient>(), s.GetRequiredService<SeriesMatcher>(), () => settings.Current.Sonarr, TimeProvider.System);
+        });
         serviceCollection.AddSingleton<ILibraryIndex, LibraryIndex>();
         serviceCollection.AddSingleton<IWatchlistSync, WatchlistBridge>();
         serviceCollection.AddSingleton(s =>
@@ -53,7 +59,8 @@ public class PluginServiceRegistrator : IPluginServiceRegistrator
                 s.GetRequiredService<ILibraryIndex>(),
                 () => settings.Current.Seerr is not null,
                 TimeProvider.System,
-                s.GetRequiredService<PickStore>());
+                s.GetRequiredService<PickStore>(),
+                s.GetRequiredService<AutoMatches>());
         });
         serviceCollection.AddSingleton(s =>
         {
@@ -69,6 +76,8 @@ public class PluginServiceRegistrator : IPluginServiceRegistrator
                 s.GetRequiredService<AniListClient>(),
                 s.GetRequiredService<MappingStore>(),
                 s.GetRequiredService<SonarrClient>(),
+                s.GetRequiredService<SeriesMatcher>(),
+                s.GetRequiredService<AutoMatches>(),
                 s.GetRequiredService<PickStore>(),
                 () => settings.Current.Direct,
                 TimeProvider.System);

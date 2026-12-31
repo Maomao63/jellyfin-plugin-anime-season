@@ -88,6 +88,7 @@ public class AnimeSeasonController : ControllerBase
             view.SeriesVia,
             view.CanRequestFilms,
             view.Warnings,
+            view.Resolving,
             view.Seasons,
         });
     });
