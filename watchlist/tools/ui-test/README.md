@@ -17,7 +17,7 @@ Query parameters:
 | Parameter | Values |
 | --- | --- |
 | `theme` | `dark`, `light`, `appletv`, `purplehaze`, `elegantfin` |
-| `mode` | `home`, `tab`, `manage`, `dialog`, `details`, `collapse`, `showall`, `legacyback`, `modernnav`, `modernfav` |
+| `mode` | `home`, `tab`, `manage`, `dialog`, `details`, `collapse`, `showall`, `finished`, `legacyback`, `modernnav`, `modernfav` |
 | `modern=1` | Modern layout top bar, legacy header hidden (`noskin=1`: legacy header removed) |
 | `lang=de` | German UI |
 | `demo=1` | Fictional demo titles and generated posters (used for the README screenshots) |

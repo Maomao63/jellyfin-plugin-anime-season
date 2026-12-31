@@ -46,6 +46,7 @@ Follow the [installation steps](../README.md#-install) of this repository and pi
 ### 🗂️ Your own categories
 - Create, rename, reorder and delete categories
 - The built-in **Watch later** category is always there and splits itself into collapsible **Movies**, **Series** and **Anime** groups
+- **Watch later** hides series you have finished and brings them back with the next new episode; your own categories always show everything
 - Filter by category, hide watched items, sort by date added or title
 
 ### 🏠 Feels like part of Jellyfin

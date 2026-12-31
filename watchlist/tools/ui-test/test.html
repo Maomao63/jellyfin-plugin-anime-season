@@ -112,7 +112,8 @@
     c3: { Id: 'c3', Type: 'Episode', Name: 'The Kingdom', SeriesName: 'Shogun', SeriesId: 'd4', SeriesPrimaryImageTag: 'x', ParentIndexNumber: 1, IndexNumber: 3, UserData: { Played: false } },
     e5: { Id: 'e5', Type: 'Season', Name: 'Season 2', SeriesName: 'Arcane', SeriesId: 'e5', ImageTags: { Primary: 'x' }, UserData: { Played: false, UnplayedItemCount: 9 } },
     f6: { Id: 'f6', Type: 'Movie', Name: 'Oppenheimer – a very long title that should be cut off', ProductionYear: 2023, ImageTags: { Primary: 'x' }, UserData: { Played: true } },
-    g7: { Id: 'g7', Type: 'Movie', Name: 'No Image Movie', ProductionYear: 2020, ImageTags: {}, UserData: { Played: false } }
+    g7: { Id: 'g7', Type: 'Movie', Name: 'No Image Movie', ProductionYear: 2020, ImageTags: {}, UserData: { Played: false } },
+    h8: { Id: 'h8', Type: 'Series', Name: 'Finished Show', ProductionYear: 2021, ImageTags: { Primary: 'x' }, UserData: { Played: true, UnplayedItemCount: 0 } }
   };
   // ---- Demo mode (README screenshots): fictional titles, generated posters ----
   if (P.get('demo')) {
@@ -152,8 +153,8 @@
     ] };
   }
   if (!P.get('demo')) var LIST = { version: 1, categories: [
-    { id: 'c-1', name: 'Später ansehen', isDefault: true, items: [{ itemId: 'b2', addedAt: '2026-10-31T11:00:00Z' }, { itemId: 'e5', addedAt: '2026-10-31T11:30:00Z' }].concat( [{ itemId: 'a1', addedAt: '2026-10-30T10:00:00Z' }, { itemId: 'c3', addedAt: '2026-10-31T10:00:00Z' }, { itemId: 'f6', addedAt: '2026-10-29T10:00:00Z' }, { itemId: 'g7', addedAt: '2026-10-28T10:00:00Z' }]) },
-    { id: 'c-2', name: 'Anime', items: [{ itemId: 'b2', addedAt: '2026-10-31T09:00:00Z' }, { itemId: 'e5', addedAt: '2026-10-31T08:00:00Z' }] },
+    { id: 'c-1', name: 'Später ansehen', isDefault: true, items: [{ itemId: 'b2', addedAt: '2026-10-31T11:00:00Z' }, { itemId: 'e5', addedAt: '2026-10-31T11:30:00Z' }].concat( [{ itemId: 'a1', addedAt: '2026-10-30T10:00:00Z' }, { itemId: 'c3', addedAt: '2026-10-31T10:00:00Z' }, { itemId: 'f6', addedAt: '2026-10-29T10:00:00Z' }, { itemId: 'g7', addedAt: '2026-10-28T10:00:00Z' }, { itemId: 'h8', addedAt: '2026-10-27T10:00:00Z' }]) },
+    { id: 'c-2', name: 'Anime', items: [{ itemId: 'h8', addedAt: '2026-10-27T10:00:00Z' }, { itemId: 'b2', addedAt: '2026-10-31T09:00:00Z' }, { itemId: 'e5', addedAt: '2026-10-31T08:00:00Z' }] },
     { id: 'c-3', name: 'Movie night', items: [] }
   ] };
   // many=1: lots of items to check the "All" preview limit
@@ -221,6 +222,9 @@
     } else if (MODE === 'showall') {
       document.querySelector('.wlTabButton').click();
       setTimeout(function () { document.querySelector('.wlMore').click(); }, 500);
+    } else if (MODE === 'finished') {
+      document.querySelector('.wlTabButton').click();
+      setTimeout(function () { document.querySelector('[data-wl-action=finished]').click(); }, 500);
     } else if (MODE === 'collapse') {
       document.querySelector('.wlTabButton').click();
       setTimeout(function () { document.querySelector('[data-wl-group="movies"] > summary').click(); }, 500);
@@ -256,6 +260,8 @@
       visibleTabs: Array.from(document.querySelectorAll('#indexPage > .tabContent')).filter(function (t) { return getComputedStyle(t).display !== 'none'; }).map(function (t) { return t.id || t.className; }),
       light: document.documentElement.classList.contains('wl-light'),
       more: Array.from(document.querySelectorAll('.wlMore')).map(function (m) { return m.textContent.trim(); }),
+      chips: Array.from(document.querySelectorAll('.wlChip')).map(function (c) { return c.textContent; }),
+      finished: Array.from(document.querySelectorAll('.wlFinished')).map(function (f) { return f.textContent; }),
       sections: Array.from(document.querySelectorAll('.wlSection')).map(function (sec) { return sec.querySelector('.wlSectionTitle button').textContent + ':' + sec.querySelectorAll('.wlCard').length; }),
       firstCards: Array.from(document.querySelectorAll('.wlSection:first-of-type .wlGroup[data-wl-group=movies] .wlCardTitle')).slice(0, 3).map(function (c) { return c.textContent; }),
       groups: Array.from(document.querySelectorAll('.wlGroup')).map(function (g) { return g.getAttribute('data-wl-group') + ':' + g.querySelectorAll('.wlCard').length + (g.open ? ':open' : ':closed'); }),
