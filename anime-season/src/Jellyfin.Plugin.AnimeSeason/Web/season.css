@@ -171,8 +171,24 @@
 .asCard {
     display: flex;
     flex-direction: column;
-    gap: .25em;
     min-width: 0;
+    overflow: hidden;
+    background: var(--asSurface);
+    border: 1px solid var(--asLine);
+    border-top-width: 3px;
+    border-radius: var(--asRadius);
+}
+
+.asCardBody {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: .2em;
+    padding: .5em .6em .6em;
+}
+
+.asCardBody .asMeta:last-of-type {
+    margin-bottom: .4em;
 }
 
 .asPoster {
@@ -195,6 +211,10 @@
     border-radius: var(--asRadius);
 }
 
+.asCard .asImage {
+    border-radius: 0;
+}
+
 .asImage img,
 .asThumb img {
     display: block;
@@ -211,24 +231,47 @@
     position: absolute;
     inset: .4em .4em auto;
     display: flex;
-    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: .25em;
     pointer-events: none;
 }
 
 .asBadges span {
-    padding: .1em .5em;
-    font-size: .78em;
+    padding: .1em .45em;
+    font-size: .66em;
+    font-weight: 600;
+    white-space: nowrap;
     color: #fff;
-    background: rgba(0, 0, 0, .72);
-    border-radius: .4em;
+    background: rgba(13, 15, 18, .85);
+    border: 1px solid rgba(255, 255, 255, .14);
+    border-radius: .5em;
+}
+
+/* Always on the dark badge, so these colors fit every theme */
+.asBadges .asOk {
+    color: #8fe3c5;
+    border-color: rgba(143, 227, 197, .5);
+}
+
+.asBadges .asInfoBadge {
+    color: #9bbfff;
+    border-color: rgba(155, 191, 255, .5);
+}
+
+.asBadges .asWarn {
+    color: #f3c969;
+    border-color: rgba(243, 201, 105, .5);
+}
+
+.asBadges .asScore {
+    margin-left: auto;
 }
 
 .asTitle {
-    margin: .35em 0 0;
+    margin: 0;
     font-size: 1em;
     font-weight: 600;
     line-height: 1.3;
-    min-height: 2.6em;
     display: -webkit-box;
     -webkit-box-orient: vertical;
     -webkit-line-clamp: 2;
@@ -244,14 +287,20 @@
 }
 
 .asCard .asMeta {
-    min-height: 1.35em;
-    white-space: nowrap;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 1;
     overflow: hidden;
-    text-overflow: ellipsis;
+    overflow-wrap: anywhere;
+}
+
+.asCard .asTwoLines {
+    -webkit-line-clamp: 2;
 }
 
 .asCard .asButton {
-    margin-top: .35em;
+    margin-top: auto;
+    font-size: .88em;
     padding: .45em .5em;
     width: 100%;
 }

@@ -280,17 +280,42 @@
         return box;
     }
 
+    // The cards look like those of the Silo plugin
     function cardFor(item) {
-        return el('article', { class: 'asCard', 'data-as-id': item.aniListId },
+        var stripe = /^#[0-9a-f]{3,8}$/i.test(item.color) ? item.color : null;
+        var card = el('article', { class: 'asCard', 'data-as-id': item.aniListId },
             el('button', { type: 'button', class: 'asPoster', 'aria-label': t('About {0}', item.title), onclick: function () { openInfo(item); } },
                 poster(item),
-                el('span', { class: 'asBadges' },
-                    el('span', { text: t(FORMAT_LABEL[item.format] || item.format || '?') }),
-                    item.score > 0 && el('span', { text: item.score + ' %' }))),
-            el('h3', { class: 'asTitle', title: item.title, text: item.title }),
-            el('p', { class: 'asMeta', text: item.genres.slice(0, 3).join(', ') }),
-            el('p', { class: 'asMeta', text: [dateText(item.start), episodesText(item), item.studio].filter(Boolean).join(' · ') }),
-            buttonFor(item));
+                el('span', { class: 'asBadges' }, badgesFor(item))),
+            el('div', { class: 'asCardBody' },
+                el('h3', { class: 'asTitle', title: item.title, text: item.title }),
+                item.titleRomaji && el('p', { class: 'asMeta', text: item.titleRomaji }),
+                item.genres.length > 0 && el('p', { class: 'asMeta', text: item.genres.slice(0, 3).join(' · ') }),
+                el('p', { class: 'asMeta asTwoLines', text: [item.studio, dateText(item.start), episodesText(item)].filter(Boolean).join(' · ') }),
+                buttonFor(item)));
+        if (stripe) card.style.borderTopColor = stripe;
+        return card;
+    }
+
+    function badgesFor(item) {
+        var there = item.state === 'present' || item.state === 'requested';
+        return [
+            el('span', { text: t(FORMAT_LABEL[item.format] || item.format || '?') }),
+            item.inLibrary && el('span', { class: 'asOk', text: t('In library') }),
+            there && el('span', { class: item.state === 'present' && isFilm(item) ? 'asOk' : 'asInfoBadge', text: stateText(item) }),
+            !there && item.unlisted && !item.checking && el('span', { class: 'asWarn', text: t('Not listed') }),
+            item.score > 0 && el('span', { class: 'asScore', text: item.score + '%' })
+        ];
+    }
+
+    /** "Available · 12/12 episodes"; without the count where it is unknown or makes no sense. */
+    function stateText(item) {
+        var present = item.state === 'present';
+        var text = t(present ? 'Available' : item.state === 'requested' ? (item.direct ? 'In Sonarr' : 'Requested') : 'Special');
+        var have = present ? item.have : item.arrHave;
+        var total = present ? item.total : item.arrTotal;
+        if (isFilm(item) || (!present && !item.direct)) return text;
+        return text + (total > 0 ? ' · ' + t('{0}/{1} ep.', have, total) : have > 0 ? ' · ' + (have === 1 ? t('1 episode') : t('{0} episodes', have)) : '');
     }
 
     function isFilm(item) {
@@ -303,14 +328,13 @@
         if (state.busy[item.aniListId]) {
             text = state.busy[item.aniListId];
         } else if (item.state === 'present') {
-            var partial = item.format !== 'MOVIE' && item.total > 0 ? item.have < item.total : item.status === 'RELEASING' && item.format !== 'MOVIE';
-            text = t('Available') + (partial ? ' · ' + item.have + (item.total > 0 ? '/' + item.total : '') : '');
+            text = stateText(item);
             locked = !direct;
         } else if (item.state === 'requested') {
-            text = item.direct ? t('In Sonarr') + (item.arrTotal > 0 ? ' · ' + item.arrHave + '/' + item.arrTotal : '') : t('Requested');
+            text = stateText(item);
             locked = !direct;
         } else {
-            text = item.special ? 'Special' + (item.arrTotal > 0 ? ' · ' + item.arrHave + '/' + item.arrTotal : '')
+            text = item.special ? stateText(item)
                 : t(item.checking ? 'Checking …' : item.unlisted ? 'Not listed yet' : item.state === 'unmapped' ? 'Search & request' : 'Request');
             locked = item.checking || (item.direct ? !direct : !(isFilm(item) ? state.data.canRequestFilms : item.target ? state.data.seriesVia === 'seerr' : state.data.seerr === 'ok' && (state.data.canRequestFilms || state.data.seriesVia === 'seerr')));
         }

@@ -11,7 +11,7 @@
         'All': 'Alle', 'Films': 'Filme', 'Shorts': 'Kurzfolgen', 'Short': 'Kurz', 'Music': 'Musik', 'Film': 'Film', 'Series': 'Serie', 'Season': 'Staffel', 'Title': 'Titel',
         'Airing': 'Läuft', 'Finished': 'Abgeschlossen', 'Not yet aired': 'Noch nicht gestartet', 'Cancelled': 'Abgebrochen', 'On hiatus': 'Pausiert',
         'Japanese': 'Japanisch', 'Episodes': 'Folgen', 'Score': 'Bewertung',
-        '1 episode': '1 Folge', '{0} episodes': '{0} Folgen', '{0} of {1} episodes': '{0} von {1} Folgen', 'episodes unknown': 'Folgen unbekannt',
+        '1 episode': '1 Folge', '{0} episodes': '{0} Folgen', '{0}/{1} ep.': '{0}/{1} Folgen', 'In library': 'Serie da', 'Not listed': 'Nicht gelistet', '{0} of {1} episodes': '{0} von {1} Folgen', 'episodes unknown': 'Folgen unbekannt',
         'Title, genre or studio': 'Titel, Genre oder Studio', 'Filter by title, genre or studio': 'Titel, Genre oder Studio filtern', 'only missing': 'nur fehlende',
         'Loading the season …': 'Lade die Season …', 'Try again': 'Noch einmal versuchen', 'Not updated: {0}': 'Nicht aktualisiert: {0}',
         'No title matches this filter.': 'Kein Titel passt zu diesem Filter.', 'AniList lists no titles for this season yet.': 'AniList kennt für diese Season noch keine Titel.',

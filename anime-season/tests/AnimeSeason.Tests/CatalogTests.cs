@@ -215,6 +215,18 @@ public class CatalogTests
         => Assert.Equal("missing", One(TestData.Media(2, prequels: 1), [Map(1, 500, 1, 400), Map(2, 500, 2, 400)], With(TestData.Series(400, 500, (1, 12))), null, TestData.Media(1)).State);
 
     [Fact]
+    public void Card_tells_that_the_series_is_there()
+    {
+        var library = With(TestData.Series(400, 500, (1, 12)));
+
+        Assert.True(One(TestData.Media(1), [Map(1, 500, 1, 400)], library).InLibrary);
+        Assert.True(One(TestData.Media(2, prequels: 1), [Map(1, 500, 1, 400)], library, null, TestData.Media(1)).InLibrary); // its new season is not
+        Assert.True(One(TestData.Media(1, "SPECIAL"), [new(1, 500, [], 0, 400, 0, true)], library).InLibrary);
+        Assert.False(One(TestData.Media(1), [Map(1, 501, 1, 401)], library).InLibrary);
+        Assert.False(One(TestData.Media(1, "MOVIE"), [Map(1, 500, 1, 400)], library).InLibrary); // the series is not the film
+    }
+
+    [Fact]
     public void Running_season_shows_progress()
     {
         var card = One(TestData.Media(1, status: "RELEASING"), [Map(1, 500, 1, 400)], With(TestData.Series(400, 500, (1, 7))), Sonarr(new SonarrSeason(1, 7, 12, true)));

@@ -192,10 +192,10 @@
       target: { mediaType: 'tv', tmdbId: 1000 + id, season: 2, guessed: false }, state: state, have: 0, total: 12, direct: VIA === 'sonarr', arrHave: 0, arrTotal: 0 }, more);
   }
   var FALL = [
-    card(1, 'Sky Pirates', 'present', { have: 7, arrLink: { service: 'Sonarr', url: 'http://sonarr.test/series/sky-pirates' } }),
-    card(2, 'Moonlit Blade', 'present', { have: 12, status: 'FINISHED' }),
+    card(1, 'Sky Pirates', 'present', { have: 7, inLibrary: true, titleRomaji: 'Sora no Kaizoku', arrLink: { service: 'Sonarr', url: 'http://sonarr.test/series/sky-pirates' } }),
+    card(2, 'Moonlit Blade', 'present', { have: 12, inLibrary: true, status: 'FINISHED' }),
     card(3, 'Harbor Lights', 'requested', { arrHave: 2, arrTotal: 8 }),
-    card(4, 'Paper Moon City: The Very Long Title That Needs Two Lines And More', 'missing', { titleRomaji: 'Kami no Tsuki', target: { mediaType: 'tv', tmdbId: 1004, season: 2, guessed: true } }),
+    card(4, 'Paper Moon City: The Very Long Title That Needs Two Lines And More', 'missing', { titleRomaji: 'Kami no Tsuki', inLibrary: true, target: { mediaType: 'tv', tmdbId: 1004, season: 2, guessed: true } }),
     card(5, 'Glass Garden', 'missing', { format: 'MOVIE', direct: false, episodes: 1, total: 1, target: { mediaType: 'movie', tmdbId: 1005, season: 0, guessed: false } }),
     card(8, 'Quiet Harbor', 'missing', { checking: true }),
     card(9, 'Iron Valley Part 3', 'missing', { unlisted: true }),

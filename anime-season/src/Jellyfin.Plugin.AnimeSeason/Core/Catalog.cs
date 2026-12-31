@@ -42,6 +42,9 @@ public record Card(
     /// <summary>Gets a value indicating whether it is one of the specials of its series, which are not requested.</summary>
     public bool Special { get; init; }
 
+    /// <summary>Gets a value indicating whether Jellyfin has its series, though maybe not this season.</summary>
+    public bool InLibrary { get; init; }
+
     /// <summary>Gets the episodes of its season that Sonarr has a file for.</summary>
     public int ArrHave { get; init; }
 
@@ -230,6 +233,7 @@ public static partial class Catalog
             Checking = checking && (state is CardState.Missing or CardState.Unmapped),
             Special = direct && special && state == CardState.Missing,
             Unlisted = direct && !special && state == CardState.Missing && IsUnlisted(media, entries, arr),
+            InLibrary = media.Format != "MOVIE" && FindSeries(media, entries, library).Series is not null,
             ArrHave = found?.Files ?? season?.FileCount ?? 0,
             ArrTotal = found?.Total ?? season?.TotalCount ?? 0,
         };
