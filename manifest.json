@@ -1,1 +1,21 @@
-[]
+[
+  {
+    "guid": "941c7fff-f84c-452c-9d64-80d6b0ff62e6",
+    "versions": [
+      {
+        "version": "1.7.1.0",
+        "changelog": "New home: Watchlist now comes from the repository Maomao63/jellyfin-plugins, together with Anime Season. Other plugins on the same server can fill a category of their own; your own categories and items are never touched, and what you remove stays removed.",
+        "targetAbi": "12.4.0.0",
+        "sourceUrl": "https://github.com/Maomao63/jellyfin-plugins/releases/download/watchlist-v1.7.1.0/watchlist_1.7.1.0.zip",
+        "checksum": "ea0c89c80a2138fe80ae57f8e614b8a6",
+        "timestamp": "2026-12-31T09:08:24Z"
+      }
+    ],
+    "name": "Watchlist",
+    "description": "Adds a Watchlist tab next to Home and Favorites on the home screen and a bookmark button next to every favorite heart (movies, series, seasons, episodes). Organize what you still want to watch in your own categories. Every user has their own list. Requires the File Transformation plugin.",
+    "overview": "Your personal watchlist with categories, right on the home screen",
+    "owner": "Maomao63",
+    "category": "General",
+    "imageUrl": "https://raw.githubusercontent.com/Maomao63/jellyfin-plugins/main/watchlist/logo.png"
+  }
+]
