@@ -295,6 +295,7 @@
     monitored: ['as', function () { $('[data-as-id="3"] .asButton').click(); }],
     link: ['as', function () { $('[data-as-id="6"] .asButton').click(); }, function () { $('.asDialog .asList .asRow').click(); }, function () { $('.asDialog .asLink .asPlain').click(); }],
     special: ['as', function () { $('[data-as-id="12"] .asButton').click(); }],
+    follow: ['as', function () { $('[data-as-id="12"] .asButton').click(); }, function () { SEASONS.seasons[0].items.filter(function (c) { return c.aniListId === 12; })[0].arrHave = 2; }, function () { $('.asDialog .asDialogFoot button').click(); }],
     speciallink: ['as', function () { $('[data-as-id="12"] .asButton').click(); }, function () { $('.asDialog .asLinks .asPlain').click(); }, function () { $('.asDialog form button').click(); }, function () { $('.asDialog .asList .asRow').click(); }, function () { $('.asDialog .asLink .asPlain').click(); }],
     movie: ['as', function () { $('[data-as-id="5"] .asButton').click(); }],
     search: ['as', function () { $('[data-as-id="6"] .asButton').click(); }, function () { $('.asDialog form button').click(); }],

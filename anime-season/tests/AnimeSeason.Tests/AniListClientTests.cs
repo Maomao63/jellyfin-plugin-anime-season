@@ -144,6 +144,20 @@ public class AniListClientTests
     }
 
     [Fact]
+    public async Task Failed_prequels_are_not_asked_for_again_at_once()
+    {
+        _http.On("POST /", "{}", HttpStatusCode.InternalServerError);
+        var client = Client;
+        await Assert.ThrowsAsync<ServiceException>(() => client.WithPrequelsAsync([TestData.Media(30, prequels: 20)], Ct));
+        await Assert.ThrowsAsync<ServiceException>(() => client.WithPrequelsAsync([TestData.Media(30, prequels: 20)], Ct));
+        Assert.Single(_http.Calls);
+
+        _time.Now += TimeSpan.FromMinutes(3);
+        await Assert.ThrowsAsync<ServiceException>(() => client.WithPrequelsAsync([TestData.Media(30, prequels: 20)], Ct));
+        Assert.Equal(2, _http.Calls.Count);
+    }
+
+    [Fact]
     public async Task Prequels_are_loaded_step_by_step_and_cached()
     {
         // 30 -> 20 -> 10

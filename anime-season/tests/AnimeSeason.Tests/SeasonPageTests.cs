@@ -17,6 +17,7 @@ public class SeasonPageTests : ILibraryIndex
     private readonly SeasonPage _page;
     private LibrarySnapshot? _library = new([], []);
     private bool _seerr = true;
+    private int _libraryReads;
 
     public SeasonPageTests()
     {
@@ -42,7 +43,10 @@ public class SeasonPageTests : ILibraryIndex
             _time);
 
     public LibrarySnapshot Load(Guid userId, IReadOnlySet<int> tvdbIds, IReadOnlySet<int> tmdbTvIds, IReadOnlySet<int> tmdbMovieIds)
-        => _library ?? throw new InvalidOperationException("database broken");
+    {
+        _libraryReads++;
+        return _library ?? throw new InvalidOperationException("database broken");
+    }
 
     private Task<SeasonPageView> Load(bool direct = false) => _page.LoadAsync(Me, direct, TestContext.Current.CancellationToken);
 
@@ -92,6 +96,45 @@ public class SeasonPageTests : ILibraryIndex
     }
 
     [Fact]
+    public async Task Special_follows_sonarr()
+    {
+        void Set(int files)
+        {
+            _http.On(Sonarr, $$$"""[{"id":9,"tvdbId":401,"monitored":true,"seasons":[{"seasonNumber":0,"statistics":{"episodeFileCount":{{{files}}},"totalEpisodeCount":13}}]}]""");
+            _http.On("GET /api/v3/episode", "[" + string.Join(",", Enumerable.Range(1, 13).Select(n => $$"""{"id":{{n}},"seasonNumber":0,"episodeNumber":{{n}},"hasFile":{{(n <= files ? "true" : "false")}}}""")) + "]");
+        }
+
+        async Task<Card> Next()
+        {
+            _time.Now += TimeSpan.FromSeconds(15);
+            return (await Load(direct: true)).Seasons[0].Items[0];
+        }
+
+        _http.On(Mapping, """[{"anilist_id":1,"tvdb_id":401,"season":{"tvdb":0},"episode_offset":{"tvdb":1}},{"anilist_id":2,"tvdb_id":401,"season":{"tvdb":1}}]""");
+        Set(1);
+        Assert.Equal(0, (await Next()).ArrHave);
+        await Next();
+        Assert.Single(_http.Calls, c => c.Path == "/api/v3/episode"); // nothing changed
+
+        Set(13);
+        Assert.Equal(("requested", 12), await Next() is var card ? (card.State, card.ArrHave) : default);
+    }
+
+    [Fact]
+    public async Task Library_is_read_twice_a_minute_at_most()
+    {
+        await Load();
+        await Load();
+        Assert.Equal(1, _libraryReads);
+        await _page.LoadAsync(Guid.NewGuid(), false, TestContext.Current.CancellationToken);
+        Assert.Equal(2, _libraryReads); // another user sees other titles
+
+        _time.Now += TimeSpan.FromSeconds(31);
+        await Load();
+        Assert.Equal(3, _libraryReads);
+    }
+
+    [Fact]
     public async Task Seerr_is_never_asked_for_the_page()
     {
         await Load();
@@ -112,6 +155,7 @@ public class SeasonPageTests : ILibraryIndex
         Assert.Equal(("sonarr", false), (view.SeriesVia, view.CanRequestFilms));
         Assert.All(view.Seasons.SelectMany(x => x.Items), i => Assert.True(i.Direct));
         _library = null;
+        _time.Now += TimeSpan.FromSeconds(31);
         Assert.Equal("", (await Load(direct: true)).SeriesVia);
     }
 

@@ -13,7 +13,8 @@
     var TAB = '3'; // #/home?tab=3; the watchlist plugin uses 2
     var SESSION_KEY = 'anime-season-tab-active';
     var WATCHLIST_SESSION_KEY = 'watchlist-tab-active';
-    var MAX_AGE = 5 * 60 * 1000;
+    var MAX_AGE = 10 * 1000;
+    var REFRESH = 15 * 1000;
     var SLOW = 7000;
     var ICON = 'M17 12h-5v5h5v-5zM16 1v2H8V1H6v2H5c-1.11 0-1.99.9-1.99 2L3 19c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2h-1V1h-2zm3 18H5V8h14v11z';
     var TMDB_IMAGE = 'https://image.tmdb.org/t/p/w92';
@@ -38,6 +39,7 @@
         format: 'all',
         text: '',
         missingOnly: false,
+        sent: {}, // AniList id -> until when a request counts that Sonarr, Radarr and the library do not show yet
         busy: {}, // AniList id -> true while a request is running
         urlOpened: null,
         lastPopstate: 0
@@ -137,40 +139,46 @@
         if (state.loading) return force ? state.loading.then(function () { return load(true); }) : state.loading;
         if (!force && state.data && Date.now() - state.loadedAt < MAX_AGE) return Promise.resolve();
         var userId = state.userId;
+        var changed = false;
         state.loading = api('GET', 'Seasons').then(function (data) {
             if (userId !== state.userId) return; // another user signed in meanwhile
+            keepSent(data);
+            changed = !!state.error || JSON.stringify(data) !== JSON.stringify(state.data);
             state.data = data;
             state.loadedAt = Date.now();
             state.error = null;
             if (state.season >= data.seasons.length) state.season = 0;
         }).catch(function (err) {
-            if (userId === state.userId) state.error = err.message;
+            if (userId !== state.userId) return;
+            changed = state.error !== err.message;
+            state.error = err.message;
         }).then(function () {
             state.loading = null;
-            render();
+            if (changed) render(); // else it would only flicker
             askAgain();
         });
         return state.loading;
     }
 
-    // Titles are matched in the background; ask again until that is done
+    // The tab follows Sonarr and the library by itself; sooner while titles are still being matched
     var rounds = 0;
+    var again = null;
     function askAgain() {
-        if (!state.data || !state.data.resolving) {
-            rounds = 0;
+        clearTimeout(again);
+        if (state.data) again = setTimeout(refresh, state.data.resolving && rounds < 60 ? 3000 : REFRESH);
+    }
+
+    function refresh() {
+        // Not under an open dialog or a running request, and only while somebody looks
+        if (document.hidden || document.querySelector('.asDialog[open]') || !visibleContent() || Object.keys(state.busy).length) {
+            askAgain();
             return;
         }
-        if (++rounds > 60) return;
-        setTimeout(function () {
-            // Not under an open dialog, and only while somebody looks
-            if (document.hidden || document.querySelector('.asDialog[open]') || !visibleContent()) {
-                rounds--;
-                askAgain();
-            } else {
-                load(true);
-            }
-        }, 3000);
+        rounds = state.data && state.data.resolving ? rounds + 1 : 0;
+        load(true);
     }
+
+    document.addEventListener('visibilitychange', function () { if (!document.hidden) refresh(); });
 
     function matches(item) {
         if (state.missingOnly && (item.state === 'present' || item.state === 'requested')) return false;
@@ -349,7 +357,19 @@
         });
     }
 
+    /** The server only knows Sonarr, Radarr and the library; a request in Seerr may still wait for approval. */
+    function keepSent(data) {
+        data.seasons.forEach(function (season) {
+            season.items.forEach(function (item) {
+                if (!state.sent[item.aniListId]) return;
+                if (item.state === 'present' || item.state === 'requested' || Date.now() > state.sent[item.aniListId]) delete state.sent[item.aniListId];
+                else item.state = 'requested';
+            });
+        });
+    }
+
     function markRequested(id) {
+        state.sent[id] = Date.now() + 60 * 60 * 1000;
         // The data may have been loaded again meanwhile
         state.data.seasons.forEach(function (season) {
             season.items.forEach(function (item) {
@@ -365,7 +385,7 @@
         var body = el('div', { class: 'asDialogBody' });
         var foot = el('div', { class: 'asDialogFoot' });
         var dialog = el('dialog', { class: 'asDialog', 'aria-label': title }, body, foot);
-        dialog.addEventListener('close', function () { dialog.remove(); });
+        dialog.addEventListener('close', function () { dialog.remove(); refresh(); });
         dialog.addEventListener('keydown', function (e) { e.stopPropagation(); });
         dialog.addEventListener('click', function (e) { if (e.target === dialog) dialog.close(); }); // backdrop
         foot.appendChild(el('button', { type: 'button', class: 'asPlain', text: t('Close'), onclick: function () { dialog.close(); } }));
@@ -837,6 +857,7 @@
                 state.error = null;
                 state.loading = null;
                 state.busy = {};
+                state.sent = {};
                 if (visibleContent()) {
                     render();
                     load(true);

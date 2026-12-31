@@ -43,7 +43,7 @@ public class ArrStatusTests
     }
 
     [Fact]
-    public async Task Is_cached_for_a_minute_or_until_forgotten()
+    public async Task Is_cached_for_seconds_or_until_forgotten()
     {
         await _status.LoadAsync(Ct);
         await _status.LoadAsync(Ct);
@@ -53,7 +53,7 @@ public class ArrStatusTests
         await _status.LoadAsync(Ct);
         Assert.Equal(4, _http.Calls.Count);
 
-        _time.Now += TimeSpan.FromSeconds(61);
+        _time.Now += TimeSpan.FromSeconds(11);
         await _status.LoadAsync(Ct);
         Assert.Equal(6, _http.Calls.Count);
 
@@ -63,7 +63,7 @@ public class ArrStatusTests
     }
 
     [Fact]
-    public async Task One_service_down_keeps_the_other_and_is_not_cached()
+    public async Task One_service_down_keeps_the_other_and_is_asked_again_after_a_minute()
     {
         _http.On(Radarr, "{}", HttpStatusCode.Unauthorized);
 
@@ -72,8 +72,25 @@ public class ArrStatusTests
         Assert.Equal(2, arr.Series.Count);
         Assert.Contains("Radarr", Assert.Single(arr.Warnings));
         Assert.DoesNotContain("radarrkey", arr.Warnings[0]);
+        _time.Now += TimeSpan.FromSeconds(59);
+        Assert.Single((await _status.LoadAsync(Ct)).Warnings);
+        Assert.Equal(2, _http.Calls.Count);
+        _time.Now += TimeSpan.FromSeconds(2);
         await _status.LoadAsync(Ct);
         Assert.Equal(4, _http.Calls.Count);
+    }
+
+    [Fact]
+    public async Task Without_radarr_sonarr_is_cached_as_usual()
+    {
+        _settings = _settings with { RadarrUrl = string.Empty, RadarrKey = string.Empty };
+
+        await _status.LoadAsync(Ct);
+        await _status.LoadAsync(Ct);
+        Assert.Single(_http.Calls);
+        _time.Now += TimeSpan.FromSeconds(11);
+        await _status.LoadAsync(Ct);
+        Assert.Equal(2, _http.Calls.Count);
     }
 
     [Fact]

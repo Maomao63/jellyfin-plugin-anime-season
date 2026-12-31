@@ -63,6 +63,7 @@ public class AniListClient
     private readonly Dictionary<Season, (IReadOnlyList<Media> Media, DateTimeOffset Fetched)> _cache = new();
     private readonly Dictionary<Season, DateTimeOffset> _failed = new();
     private readonly ConcurrentDictionary<int, (Media? Media, DateTimeOffset Fetched)> _prequels = new();
+    private long _prequelsFailed; // UTC ticks
 
     public AniListClient(HttpClient http, TimeProvider time)
     {
@@ -128,7 +129,8 @@ public class AniListClient
     }
 
     /// <summary>
-    /// The given anime plus their prequels, step by step back. Prequels are cached.
+    /// The given anime plus their prequels, step by step back. Prequels are cached, and after a
+    /// failure AniList gets a pause.
     /// </summary>
     public async Task<IReadOnlyDictionary<int, Media>> WithPrequelsAsync(IReadOnlyCollection<Media> media, CancellationToken cancellationToken)
     {
@@ -141,7 +143,22 @@ public class AniListClient
             var ask = need.Where(id => !_prequels.TryGetValue(id, out var known) || now - known.Fetched >= s_ttl).Order().ToList();
             if (ask.Count > 0)
             {
-                var found = (await MediaAsync(ask, cancellationToken).ConfigureAwait(false)).ToDictionary(m => m.Id);
+                if (now.UtcTicks - Interlocked.Read(ref _prequelsFailed) < s_pauseAfterFailure.Ticks)
+                {
+                    throw new ServiceException("AniList cannot be reached right now.");
+                }
+
+                Dictionary<int, Media> found;
+                try
+                {
+                    found = (await MediaAsync(ask, cancellationToken).ConfigureAwait(false)).ToDictionary(m => m.Id);
+                }
+                catch (ServiceException)
+                {
+                    Interlocked.Exchange(ref _prequelsFailed, _time.GetUtcNow().UtcTicks);
+                    throw;
+                }
+
                 foreach (var id in ask)
                 {
                     _prequels[id] = (found.GetValueOrDefault(id), now); // remember unknown ids too

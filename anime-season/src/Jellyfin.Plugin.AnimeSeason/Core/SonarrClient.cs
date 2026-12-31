@@ -18,6 +18,9 @@ public record SonarrSeries(int TvdbId, string Title, IReadOnlyList<SonarrSeason>
     /// <summary>Gets the id in Sonarr; 0 when it is only a search result.</summary>
     public int Id { get; init; }
 
+    /// <summary>Gets a text that changes when files or switches of the series change in Sonarr, its specials included.</summary>
+    public string Mark { get; init; } = string.Empty;
+
     public string FirstAired { get; init; } = string.Empty;
 
     public string Overview { get; init; } = string.Empty;
@@ -172,6 +175,7 @@ public class SonarrClient
             string.IsNullOrEmpty(series.TitleSlug) ? string.Empty : $"{baseUrl.TrimEnd('/')}/series/{series.TitleSlug}")
         {
             Id = series.Id,
+            Mark = series.Monitored + string.Join(';', series.Seasons ?? []),
             FirstAired = series.FirstAired is { Length: >= 10 } aired ? aired[..10] : string.Empty,
             Overview = series.Overview ?? string.Empty,
             AltTitles = (series.AlternateTitles ?? []).Select(t => t.Title).Prepend(series.OriginalTitle).OfType<string>().ToList(), // the original title since Sonarr 5
@@ -200,5 +204,5 @@ public class SonarrClient
 
     private sealed record RawSeason(int SeasonNumber, bool Monitored, RawStatistics? Statistics);
 
-    private sealed record RawStatistics(string? NextAiring, int EpisodeFileCount, int TotalEpisodeCount);
+    private sealed record RawStatistics(string? NextAiring, int EpisodeFileCount, int TotalEpisodeCount, int EpisodeCount);
 }

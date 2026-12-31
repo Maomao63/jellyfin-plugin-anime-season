@@ -17,10 +17,12 @@ public record ArrSnapshot(IReadOnlyDictionary<int, SonarrSeries> Series, IReadOn
     public static ArrSnapshot Empty { get; } = new(new Dictionary<int, SonarrSeries>(), [], []);
 }
 
-/// <summary>Reads Sonarr and Radarr for the tab, at most once a minute.</summary>
+/// <summary>Reads Sonarr and Radarr for the tab, at most every ten seconds: the open tab asks every 15.</summary>
 public class ArrStatus
 {
-    private static readonly TimeSpan s_cacheTime = TimeSpan.FromSeconds(60);
+    private static readonly TimeSpan s_cacheTime = TimeSpan.FromSeconds(10);
+    private static readonly TimeSpan s_afterError = TimeSpan.FromSeconds(60); // else every open tab would wait for a service that hangs
+    private static readonly TimeSpan s_episodeTime = TimeSpan.FromSeconds(60); // a switch of an episode that has not aired shows in no list
 
     private readonly SonarrClient _sonarr;
     private readonly RadarrClient _radarr;
@@ -45,17 +47,19 @@ public class ArrStatus
         try
         {
             var s = _settings();
-            if (_cached is { } cached && cached.Settings == s && _time.GetUtcNow() - cached.Fetched < s_cacheTime)
+            if (_cached is { } cached && cached.Settings == s && _time.GetUtcNow() - cached.Fetched < (cached.Failed ? s_afterError : s_cacheTime))
             {
                 return cached.Snapshot;
             }
 
             var before = _forgotten;
             var warnings = new List<string>();
-            var series = ReadAsync("Sonarr", "series", s.SonarrUrl, s.SonarrKey, _sonarr.SeriesAsync, ArrSnapshot.Empty.Series, warnings, cancellationToken);
-            var films = ReadAsync("Radarr", "films", s.RadarrUrl, s.RadarrKey, _radarr.MoviesAsync, ArrSnapshot.Empty.Films, warnings, cancellationToken);
+            var failed = false;
+            void Fail() => failed = true;
+            var series = ReadAsync("Sonarr", "series", s.SonarrUrl, s.SonarrKey, _sonarr.SeriesAsync, ArrSnapshot.Empty.Series, warnings, Fail, cancellationToken);
+            var films = ReadAsync("Radarr", "films", s.RadarrUrl, s.RadarrKey, _radarr.MoviesAsync, ArrSnapshot.Empty.Films, warnings, Fail, cancellationToken);
             var snapshot = new ArrSnapshot(await series.ConfigureAwait(false), await films.ConfigureAwait(false), warnings);
-            _cached = warnings.Count == 0 && before == _forgotten ? new Cached(s, snapshot, _time.GetUtcNow()) : null;
+            _cached = before == _forgotten ? new Cached(s, snapshot, _time.GetUtcNow(), failed) : null;
             return snapshot;
         }
         finally
@@ -77,9 +81,9 @@ public class ArrStatus
             .Select(x => (x.Media, Offset: x.Entry!.TvdbOffset, Series: snapshot.Series.GetValueOrDefault(x.Entry.TvdbId)))
             .Where(x => x.Series is { Id: > 0 })
             .ToList();
-        var ids = wanted.Select(x => x.Series!.Id).Distinct().ToList();
-        var lists = await Task.WhenAll(ids.Select(id => EpisodesAsync(id, cancellationToken))).ConfigureAwait(false);
-        var episodes = ids.Zip(lists).ToDictionary(x => x.First, x => x.Second);
+        var shows = wanted.Select(x => x.Series!).DistinctBy(s => s.Id).ToList();
+        var lists = await Task.WhenAll(shows.Select(s => EpisodesAsync(s, cancellationToken))).ConfigureAwait(false);
+        var episodes = shows.Zip(lists).ToDictionary(x => x.First.Id, x => x.Second);
         var found = new Dictionary<int, SpecialEpisodes>();
         foreach (var (anime, offset, series) in wanted)
         {
@@ -100,10 +104,10 @@ public class ArrStatus
         _episodes.Clear();
     }
 
-    private async Task<IReadOnlyList<SonarrEpisode>> EpisodesAsync(int seriesId, CancellationToken cancellationToken)
+    private async Task<IReadOnlyList<SonarrEpisode>> EpisodesAsync(SonarrSeries series, CancellationToken cancellationToken)
     {
         var s = _settings();
-        if (_episodes.TryGetValue(seriesId, out var cached) && cached.Settings == s && _time.GetUtcNow() - cached.Fetched < s_cacheTime)
+        if (_episodes.TryGetValue(series.Id, out var cached) && cached.Settings == s && cached.Mark == series.Mark && _time.GetUtcNow() - cached.Fetched < s_episodeTime)
         {
             return cached.Episodes;
         }
@@ -111,10 +115,10 @@ public class ArrStatus
         var before = _forgotten;
         try
         {
-            var episodes = await _sonarr.EpisodesAsync(new SonarrConnection(s.SonarrUrl, s.SonarrKey), seriesId, cancellationToken).ConfigureAwait(false);
+            var episodes = await _sonarr.EpisodesAsync(new SonarrConnection(s.SonarrUrl, s.SonarrKey), series.Id, cancellationToken).ConfigureAwait(false);
             if (before == _forgotten)
             {
-                _episodes[seriesId] = new CachedEpisodes(s, episodes, _time.GetUtcNow());
+                _episodes[series.Id] = new CachedEpisodes(s, series.Mark, episodes, _time.GetUtcNow());
             }
 
             return episodes;
@@ -133,6 +137,7 @@ public class ArrStatus
         Func<string, string, CancellationToken, Task<T>> read,
         T fallback,
         List<string> warnings,
+        Action fail,
         CancellationToken cancellationToken)
     {
         var problem = $"{service} is not set up in the plugin settings yet.";
@@ -145,6 +150,7 @@ public class ArrStatus
             catch (ServiceException ex)
             {
                 problem = ex.Message;
+                fail();
             }
         }
 
@@ -156,7 +162,7 @@ public class ArrStatus
         return fallback;
     }
 
-    private sealed record Cached(ArrSettings Settings, ArrSnapshot Snapshot, DateTimeOffset Fetched);
+    private sealed record Cached(ArrSettings Settings, ArrSnapshot Snapshot, DateTimeOffset Fetched, bool Failed);
 
-    private sealed record CachedEpisodes(ArrSettings Settings, IReadOnlyList<SonarrEpisode> Episodes, DateTimeOffset Fetched);
+    private sealed record CachedEpisodes(ArrSettings Settings, string Mark, IReadOnlyList<SonarrEpisode> Episodes, DateTimeOffset Fetched);
 }

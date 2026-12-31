@@ -124,6 +124,7 @@ public class AnimeSeasonController : ControllerBase
     public Task<ActionResult> MatchSeries([FromQuery] int aniListId, [FromQuery] int tvdbId, CancellationToken cancellationToken) => DirectAsync(async _ =>
     {
         var match = await _direct.MatchAsync(aniListId, tvdbId, cancellationToken).ConfigureAwait(false);
+        _arr.Forget(); // the card must not fall behind what the dialog shows
         return Json(IsAdmin ? match : match with { Series = WithoutLink(match.Series) });
     });
 

@@ -1,3 +1,5 @@
+using System.Collections.Concurrent;
+
 namespace Jellyfin.Plugin.AnimeSeason.Core;
 
 /// <summary>
@@ -18,6 +20,8 @@ public class SeasonPage
 {
     private static readonly IReadOnlyDictionary<int, MapEntry> s_noEntries = new Dictionary<int, MapEntry>();
 
+    private static readonly TimeSpan s_libraryTime = TimeSpan.FromSeconds(30);
+
     private readonly AniListClient _aniList;
     private readonly MappingStore _mapping;
     private readonly ArrStatus _arr;
@@ -27,6 +31,7 @@ public class SeasonPage
     private readonly AutoMatches? _matches;
     private readonly TimeSpan _patience;
     private readonly TimeProvider _time;
+    private readonly ConcurrentDictionary<Guid, CachedLibrary> _libraries = new(); // by user
 
     public SeasonPage(AniListClient aniList, MappingStore mapping, ArrStatus arr, ILibraryIndex library, Func<bool> seerrReady, TimeProvider time, PickStore? picks = null, AutoMatches? matches = null, TimeSpan? patience = null)
     {
@@ -85,7 +90,7 @@ public class SeasonPage
         try
         {
             var ids = Catalog.LookupIds(media, entries);
-            library = _library.Load(userId, ids.Tvdb, ids.TmdbTv, ids.TmdbMovies);
+            library = Library(userId, ids.Tvdb, ids.TmdbTv, ids.TmdbMovies);
         }
 #pragma warning disable CA1031 // whatever breaks in Jellyfin's library must not hide the page
         catch (Exception)
@@ -117,6 +122,21 @@ public class SeasonPage
             checking.Count > 0);
     }
 
+    /// <summary>Reading all episodes is a lot of work for Jellyfin, and the open tab asks every 15 seconds.</summary>
+    private LibrarySnapshot Library(Guid userId, HashSet<int> tvdb, HashSet<int> tmdbTv, HashSet<int> tmdbMovies)
+    {
+        var now = _time.GetUtcNow();
+        if (_libraries.TryGetValue(userId, out var cached) && now - cached.Read < s_libraryTime
+            && cached.Tvdb.SetEquals(tvdb) && cached.TmdbTv.SetEquals(tmdbTv) && cached.TmdbMovies.SetEquals(tmdbMovies))
+        {
+            return cached.Snapshot;
+        }
+
+        var snapshot = _library.Load(userId, tvdb, tmdbTv, tmdbMovies);
+        _libraries[userId] = new CachedLibrary(snapshot, tvdb, tmdbTv, tmdbMovies, now);
+        return snapshot;
+    }
+
     private async Task<List<(Season Season, IReadOnlyList<Media> Media)>> ListsAsync(List<string> warnings, CancellationToken cancellationToken)
     {
         var current = Season.Of(_time.GetUtcNow().LocalDateTime);
@@ -137,4 +157,6 @@ public class SeasonPage
 
         return lists.Count > 0 ? lists : throw failure!;
     }
+
+    private sealed record CachedLibrary(LibrarySnapshot Snapshot, HashSet<int> Tvdb, HashSet<int> TmdbTv, HashSet<int> TmdbMovies, DateTimeOffset Read);
 }
