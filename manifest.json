@@ -3,6 +3,14 @@
     "guid": "6b0c2f7e-3f0f-4d53-9a55-1c7f4e2b8d10",
     "versions": [
       {
+        "version": "1.0.1.0",
+        "changelog": "Titles that are already in Sonarr or Radarr are no longer offered for request. The plugin now matches titles the mapping list does not know in the background, also by their original title; until that is done they show \"Checking ...\". Sequels whose season TheTVDB does not list yet show \"Not listed yet\".",
+        "targetAbi": "12.4.0.0",
+        "sourceUrl": "https://github.com/Maomao63/jellyfin-plugin-anime-season/releases/download/anime-season-v1.0.1.0/anime-season_1.0.1.0.zip",
+        "checksum": "47bc326f00edbc279e839d5700d775a2",
+        "timestamp": "2026-12-31T09:28:48Z"
+      },
+      {
         "version": "1.0.0.0",
         "changelog": "First public release. Series can be requested straight in Sonarr, with the seasons and episodes of TheTVDB; administrators choose the quality profile, root folder and who may do it. Titles TMDB does not list yet can be requested, sequels switch on the right season, and cards show how many episodes Sonarr has. The plugin now speaks English and German.",
         "targetAbi": "12.4.0.0",
