@@ -19,7 +19,7 @@ import sys
 import zipfile
 
 ROOT = pathlib.Path(__file__).resolve().parent
-REPOSITORY = "Maomao63/jellyfin-anime-season"
+REPOSITORY = "Maomao63/jellyfin-plugin-anime-season"
 
 
 def now():
