@@ -6,7 +6,7 @@
         "version": "1.0.0.0",
         "changelog": "First public release. Series can be requested straight in Sonarr, with the seasons and episodes of TheTVDB; administrators choose the quality profile, root folder and who may do it. Titles TMDB does not list yet can be requested, sequels switch on the right season, and cards show how many episodes Sonarr has. The plugin now speaks English and German.",
         "targetAbi": "12.4.0.0",
-        "sourceUrl": "https://github.com/Maomao63/jellyfin-plugins/releases/download/anime-season-v1.0.0.0/anime-season_1.0.0.0.zip",
+        "sourceUrl": "https://github.com/Maomao63/jellyfin-anime-season/releases/download/anime-season-v1.0.0.0/anime-season_1.0.0.0.zip",
         "checksum": "cc953025f4a4ed25ec689501684c3a9d",
         "timestamp": "2026-12-31T09:09:10Z"
       }
@@ -16,16 +16,16 @@
     "overview": "The anime season on your home screen: see what you have and request the rest",
     "owner": "Maomao63",
     "category": "General",
-    "imageUrl": "https://raw.githubusercontent.com/Maomao63/jellyfin-plugins/main/anime-season/logo.png"
+    "imageUrl": "https://raw.githubusercontent.com/Maomao63/jellyfin-anime-season/main/anime-season/logo.png"
   },
   {
     "guid": "941c7fff-f84c-452c-9d64-80d6b0ff62e6",
     "versions": [
       {
         "version": "1.7.1.0",
-        "changelog": "New home: Watchlist now comes from the repository Maomao63/jellyfin-plugins, together with Anime Season. Other plugins on the same server can fill a category of their own; your own categories and items are never touched, and what you remove stays removed.",
+        "changelog": "New home: Watchlist now comes from the repository Maomao63/jellyfin-anime-season, together with Anime Season. Other plugins on the same server can fill a category of their own; your own categories and items are never touched, and what you remove stays removed.",
         "targetAbi": "12.4.0.0",
-        "sourceUrl": "https://github.com/Maomao63/jellyfin-plugins/releases/download/watchlist-v1.7.1.0/watchlist_1.7.1.0.zip",
+        "sourceUrl": "https://github.com/Maomao63/jellyfin-anime-season/releases/download/watchlist-v1.7.1.0/watchlist_1.7.1.0.zip",
         "checksum": "ea0c89c80a2138fe80ae57f8e614b8a6",
         "timestamp": "2026-12-31T09:08:24Z"
       }
@@ -35,6 +35,6 @@
     "overview": "Your personal watchlist with categories, right on the home screen",
     "owner": "Maomao63",
     "category": "General",
-    "imageUrl": "https://raw.githubusercontent.com/Maomao63/jellyfin-plugins/main/watchlist/logo.png"
+    "imageUrl": "https://raw.githubusercontent.com/Maomao63/jellyfin-anime-season/main/watchlist/logo.png"
   }
 ]

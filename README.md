@@ -1,11 +1,23 @@
-# Maomao's Jellyfin plugins
+<p align="center">
+  <img src="anime-season/logo.png" alt="Anime Season for Jellyfin" width="560">
+</p>
 
-Two plugins for [Jellyfin](https://jellyfin.org) in one repository. Add it once, install what you like, and get updates automatically.
+<h3 align="center">The anime season on your Jellyfin home screen: see what you have, request the rest.</h3>
 
-| | Plugin | What it does |
-| --- | --- | --- |
-| <img src="anime-season/logo.png" alt="" width="180"> | **[Anime Season](anime-season/README.md)** | A tab with the current and the next anime season. It shows what you already have and requests the rest: series in Sonarr, films through Seerr. |
-| <img src="watchlist/logo.png" alt="" width="180"> | **[Watchlist](watchlist/README.md)** | A personal watchlist with your own categories, and a bookmark button next to every favorite heart. |
+<p align="center">
+  <img src="https://img.shields.io/badge/Jellyfin-12.4%2B-AA5CC3?logo=jellyfin&logoColor=00A4DC&labelColor=black" alt="Jellyfin 12.4+">
+  <a href="https://github.com/Maomao63/jellyfin-anime-season/releases"><img src="https://img.shields.io/github/downloads/Maomao63/jellyfin-anime-season/total?label=Downloads&labelColor=black&color=00A4DC" alt="Downloads"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/github/license/Maomao63/jellyfin-anime-season?label=License&labelColor=black&color=555" alt="License GPL-3.0"></a>
+</p>
+
+---
+
+This repository holds two plugins for [Jellyfin](https://jellyfin.org). Add it once, install one or both, and get updates automatically.
+
+| Plugin | What it does |
+| --- | --- |
+| **[Anime Season](anime-season/README.md)** | A tab with the current and the next anime season. It shows what you already have and requests the rest: series in Sonarr, films through Seerr. |
+| **[Watchlist](watchlist/README.md)** | A personal watchlist with your own categories, and a bookmark button next to every favorite heart. |
 
 Each one works on its own. Together they can do one thing more: Anime Season puts anime that have finished and are complete into a watchlist category such as "Fall 2026-Finish".
 
@@ -16,9 +28,9 @@ You need **Jellyfin 12.4 or newer** and an administrator account.
 1. In Jellyfin open **Dashboard → Plugins → Repositories** and add both repositories
    (skip the second one if you already use File Transformation):
 
-   **Maomao's plugins**
+   **Anime Season and Watchlist**
    ```
-   https://raw.githubusercontent.com/Maomao63/jellyfin-plugins/main/manifest.json
+   https://raw.githubusercontent.com/Maomao63/jellyfin-anime-season/main/manifest.json
    ```
    **IAmParadox27** (File Transformation)
    ```
@@ -53,7 +65,7 @@ To release, raise `<Version>` in the plugin's `.csproj` and the changelog in its
 
 ## 💬 Feedback
 
-Found a bug or got an idea? Open an [issue](https://github.com/Maomao63/jellyfin-plugins/issues).
+Found a bug or got an idea? Open an [issue](https://github.com/Maomao63/jellyfin-anime-season/issues).
 
 ## 📄 License
 
