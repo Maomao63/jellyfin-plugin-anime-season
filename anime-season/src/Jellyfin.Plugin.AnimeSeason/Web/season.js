@@ -286,7 +286,7 @@
         var card = el('article', { class: 'asCard', 'data-as-id': item.aniListId },
             el('button', { type: 'button', class: 'asPoster', 'aria-label': t('About {0}', item.title), onclick: function () { openInfo(item); } },
                 poster(item),
-                el('span', { class: 'asBadges' }, badgesFor(item))),
+                tagsFor(item)),
             el('div', { class: 'asCardBody' },
                 el('h3', { class: 'asTitle', title: item.title, text: item.title }),
                 item.titleRomaji && el('p', { class: 'asMeta', text: item.titleRomaji }),
@@ -297,14 +297,25 @@
         return card;
     }
 
-    function badgesFor(item) {
-        var there = item.state === 'present' || item.state === 'requested';
+    /**
+     * Every tag has its fixed place on the cover. Both lines at the bottom are on every card, so
+     * nothing moves from card to card.
+     */
+    function tagsFor(item) {
+        var film = isFilm(item);
+        var there = item.inLibrary || item.state === 'present' || item.arrHave > 0;
+        var state = item.state === 'present' || item.state === 'requested' ? ['asInfoBadge', stateText(item)]
+            : item.checking ? ['', t('Checking …')]
+            : item.special ? ['asInfoBadge', stateText(item)]
+            : item.unlisted ? ['asWarn', t('Not listed')]
+            : ['', t('Not requested')];
         return [
-            el('span', { text: t(FORMAT_LABEL[item.format] || item.format || '?') }),
-            item.inLibrary && el('span', { class: 'asOk', text: t('In library') }),
-            there && el('span', { class: item.state === 'present' && isFilm(item) ? 'asOk' : 'asInfoBadge', text: stateText(item) }),
-            !there && item.unlisted && !item.checking && el('span', { class: 'asWarn', text: t('Not listed') }),
-            item.score > 0 && el('span', { class: 'asScore', text: item.score + '%' })
+            el('span', { class: 'asTagsTop' },
+                el('span', { class: 'asTag', text: t(FORMAT_LABEL[item.format] || item.format || '?') }),
+                item.score > 0 && el('span', { class: 'asTag', text: item.score + '%' })),
+            el('span', { class: 'asTagsBottom' },
+                el('span', { class: 'asTag ' + (there ? 'asOk' : 'asOff'), text: t(film ? (there ? 'Film there' : 'Film not there') : there ? 'Series there' : 'Series not there') }),
+                el('span', { class: 'asTag ' + state[0], text: state[1] }))
         ];
     }
 
