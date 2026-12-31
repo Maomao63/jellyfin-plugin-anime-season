@@ -30,6 +30,14 @@
     "guid": "941c7fff-f84c-452c-9d64-80d6b0ff62e6",
     "versions": [
       {
+        "version": "1.9.0.0",
+        "changelog": "Watch later now hides a series once every episode is watched. It stays on your list and comes back by itself with the next new episode; a line below the list shows it any time. Your own categories always show everything.",
+        "targetAbi": "12.4.0.0",
+        "sourceUrl": "https://github.com/Maomao63/jellyfin-plugin-anime-season/releases/download/watchlist-v1.9.0.0/watchlist_1.9.0.0.zip",
+        "checksum": "305a68dcd68b1ae6923edfcb694f4a67",
+        "timestamp": "2026-12-31T11:39:42Z"
+      },
+      {
         "version": "1.8.0.0",
         "changelog": "Administrators and API keys can now read and edit the watchlist of a given user, so a tool can keep it in sync with another server. Nothing changes for users.",
         "targetAbi": "12.4.0.0",
