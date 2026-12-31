@@ -3,6 +3,14 @@
     "guid": "6b0c2f7e-3f0f-4d53-9a55-1c7f4e2b8d10",
     "versions": [
       {
+        "version": "1.0.3.0",
+        "changelog": "Cards show the state with the episodes, for example \"Available - 12/12 episodes\", and tags on the cover: whether the series is in your library, its state in Sonarr and the score. New card layout with title, romaji title, genres and studio.",
+        "targetAbi": "12.4.0.0",
+        "sourceUrl": "https://github.com/Maomao63/jellyfin-plugin-anime-season/releases/download/anime-season-v1.0.3.0/anime-season_1.0.3.0.zip",
+        "checksum": "f4deff7508b2311230bee993854bb241",
+        "timestamp": "2026-12-31T20:08:02Z"
+      },
+      {
         "version": "1.0.2.0",
         "changelog": "Specials (season 0 on TheTVDB) show the state of their own episodes in Sonarr and in your library. Before, they showed \"Not listed yet\" even if you had them. The dialog says which episodes they are. Specials are still not requested here. The tab now keeps itself up to date: every 15 seconds while it is open, and at once when you close a dialog.",
         "targetAbi": "12.4.0.0",
