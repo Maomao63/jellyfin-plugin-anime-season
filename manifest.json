@@ -3,6 +3,14 @@
     "guid": "6b0c2f7e-3f0f-4d53-9a55-1c7f4e2b8d10",
     "versions": [
       {
+        "version": "1.0.2.0",
+        "changelog": "Specials (season 0 on TheTVDB) show the state of their own episodes in Sonarr and in your library. Before, they showed \"Not listed yet\" even if you had them. The dialog says which episodes they are. Specials are still not requested here. The tab now keeps itself up to date: every 15 seconds while it is open, and at once when you close a dialog.",
+        "targetAbi": "12.4.0.0",
+        "sourceUrl": "https://github.com/Maomao63/jellyfin-plugin-anime-season/releases/download/anime-season-v1.0.2.0/anime-season_1.0.2.0.zip",
+        "checksum": "582deec281abda7368b1e6b8a53fb9ea",
+        "timestamp": "2026-12-31T19:59:58Z"
+      },
+      {
         "version": "1.0.1.0",
         "changelog": "Titles that are already in Sonarr or Radarr are no longer offered for request. The plugin now matches titles the mapping list does not know in the background, also by their original title; until that is done they show \"Checking ...\". Sequels whose season TheTVDB does not list yet show \"Not listed yet\".",
         "targetAbi": "12.4.0.0",
