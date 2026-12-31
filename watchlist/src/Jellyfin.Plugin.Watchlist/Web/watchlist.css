@@ -1,0 +1,733 @@
+/* Watchlist for Jellyfin.
+   Colors come from the Jellyfin theme palette (--jf-palette-*, all built-in themes incl. Light/Apple TV),
+   ElegantFin variables are used for borders/radii when present. */
+
+/* Declared on our own elements (not :root) so the theme variables resolve wherever Jellyfin sets them. */
+.wlPage,
+.wlOverlay,
+.wlToast,
+.wlBookmarkBtn,
+.wlTabButton {
+    --wlText: var(--jf-palette-text-primary, #fff);
+    --wlTextMuted: var(--jf-palette-text-secondary, rgba(255, 255, 255, .7));
+    --wlSurface: var(--jf-palette-action-hover, rgba(255, 255, 255, .08));
+    --wlSurfaceHover: var(--jf-palette-action-focus, rgba(255, 255, 255, .16));
+    --wlBorder: var(--borderColor, var(--jf-palette-divider, rgba(255, 255, 255, .12)));
+    --wlBorderWidth: var(--borderWidth, 1px);
+    --wlPaper: var(--jf-palette-background-paper, #1c1c1e);
+    --wlInput: var(--jf-palette-FilledInput-bg, rgba(0, 0, 0, .3));
+    --wlAccent: var(--jf-palette-primary-main, #00a4dc);
+    --wlAccentText: var(--jf-palette-primary-contrastText, #fff);
+    --wlDanger: var(--jf-palette-error-main, #dc3c3c);
+    --wlToastBg: var(--jf-palette-SnackbarContent-bg, #323232);
+    --wlToastText: var(--jf-palette-SnackbarContent-color, #fff);
+    --wlRadiusSmall: var(--smallRadius, .5em);
+    --wlRadius: var(--largeRadius, .8em);
+}
+
+/* Light themes without palette variables (detected in JS by the text color): light fallbacks */
+.wl-light .wlPage,
+.wl-light .wlOverlay,
+.wl-light .wlToast,
+.wl-light .wlBookmarkBtn,
+.wl-light .wlTabButton {
+    --wlText: var(--jf-palette-text-primary, #000);
+    --wlTextMuted: var(--jf-palette-text-secondary, rgba(0, 0, 0, .6));
+    --wlSurface: var(--jf-palette-action-hover, rgba(0, 0, 0, .05));
+    --wlSurfaceHover: var(--jf-palette-action-focus, rgba(0, 0, 0, .12));
+    --wlBorder: var(--jf-palette-divider, rgba(0, 0, 0, .12));
+    --wlPaper: var(--jf-palette-background-paper, #fff);
+    --wlInput: var(--jf-palette-FilledInput-bg, rgba(0, 0, 0, .06));
+}
+
+/* ---- Bookmark icon ---- */
+.material-icons.wlBookmarkIcon::before {
+    content: "\e867"; /* bookmark_border */
+    font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 48;
+}
+
+.wlBookmarkBtn.wlActive .material-icons.wlBookmarkIcon::before,
+.material-icons.wlBookmarkIcon.wlFilled::before {
+    content: "\e866"; /* bookmark */
+    font-variation-settings: 'FILL' 1, 'wght' 400, 'GRAD' 0, 'opsz' 48;
+}
+
+.wlBookmarkBtn.wlActive .material-icons.wlBookmarkIcon {
+    color: var(--wlAccent);
+}
+
+/* ---- Tab icon (only when the theme shows tab icons) ---- */
+.noHomeButtonHeader .emby-tab-button.wlTabButton.wlWithIcon::before {
+    content: "\e866";
+}
+
+/* ---- Tab content ---- */
+.wlPage {
+    padding: 1em 3.3% 3em;
+    color: var(--wlText);
+}
+
+.wlLoading,
+.wlEmpty {
+    padding: 3em 1em;
+    text-align: center;
+    color: var(--wlTextMuted);
+    font-size: 1.1em;
+}
+
+.wlEmptySmall {
+    padding: .5em 0 1em;
+    color: var(--wlTextMuted);
+}
+
+.wlToolbar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .75em 1.5em;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 1.25em;
+}
+
+.wlChips,
+.wlTools {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .5em;
+    align-items: center;
+}
+
+.wlChip,
+.wlBtn,
+.wlSelect {
+    font: inherit;
+    font-size: .95em;
+    color: var(--wlText);
+    background: var(--wlSurface);
+    border: var(--wlBorderWidth) solid var(--wlBorder);
+    border-radius: 2em;
+    padding: .45em 1em;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: .4em;
+    line-height: 1.2;
+}
+
+.wlSelect {
+    border-radius: var(--wlRadiusSmall);
+    padding-right: .6em;
+}
+
+.wlSelect option {
+    background: var(--wlPaper);
+    color: var(--wlText);
+}
+
+.wlChip span {
+    color: var(--wlTextMuted);
+    font-size: .9em;
+}
+
+.wlChip:hover,
+.wlBtn:hover,
+.wlSelect:hover,
+.wlChip:focus-visible,
+.wlBtn:focus-visible {
+    background: var(--wlSurfaceHover);
+}
+
+.wlChip-on,
+.wlChip-on:hover,
+.wlBtnPrimary,
+.wlBtnPrimary:hover {
+    background: var(--wlAccent);
+    color: var(--wlAccentText);
+    border-color: transparent;
+}
+
+.wlChip-on span {
+    color: inherit;
+    opacity: .8;
+}
+
+.wlBtnPrimary:hover {
+    filter: brightness(1.1);
+}
+
+.wlBtnDanger,
+.wlBtnDanger:hover {
+    color: var(--wlDanger);
+    border-color: var(--wlDanger);
+    background: transparent;
+}
+
+.wlBtnDanger:hover {
+    background: var(--wlSurface);
+}
+
+.wlBtn .material-icons {
+    font-size: 1.15em;
+}
+
+.wlCheck {
+    display: inline-flex;
+    align-items: center;
+    gap: .4em;
+    cursor: pointer;
+    font-size: .95em;
+    margin-right: .5em;
+}
+
+.wlCheck input,
+.wlCatRow input {
+    width: 1.1em;
+    height: 1.1em;
+    accent-color: var(--wlAccent);
+}
+
+.wlSection {
+    margin-bottom: 2em;
+}
+
+.wlSectionTitle {
+    font-size: 1.3em;
+    font-weight: 600;
+    margin: 0 0 .6em;
+    display: flex;
+    align-items: baseline;
+    gap: .5em;
+}
+
+.wlSectionTitle button {
+    font: inherit;
+    color: inherit;
+    background: none;
+    border: 0;
+    padding: 0;
+    cursor: pointer;
+}
+
+.wlSectionTitle button:hover,
+.wlSectionTitle button:focus-visible {
+    text-decoration: underline;
+}
+
+.wlSectionTitle span {
+    font-size: .7em;
+    color: var(--wlTextMuted);
+    font-weight: 400;
+}
+
+.wlGrid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+    gap: 1.2em 1em;
+}
+
+@media (max-width: 600px) {
+    .wlGrid {
+        grid-template-columns: repeat(auto-fill, minmax(105px, 1fr));
+        gap: 1em .7em;
+    }
+
+    .wlToolbar {
+        flex-direction: column;
+        align-items: stretch;
+    }
+}
+
+.layout-tv .wlGrid {
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+}
+
+.wlCard {
+    display: block;
+    color: inherit;
+    text-decoration: none;
+    min-width: 0;
+    outline: none;
+}
+
+.wlPoster {
+    position: relative;
+    aspect-ratio: 2 / 3;
+    border-radius: var(--wlRadius);
+    background: var(--wlSurface) center / cover no-repeat;
+    overflow: hidden;
+    border: var(--wlBorderWidth) solid var(--wlBorder);
+    transition: box-shadow .15s ease;
+}
+
+/* Fallback for browsers without aspect-ratio (older TVs) */
+@supports not (aspect-ratio: 2 / 3) {
+    .wlPoster {
+        height: 0;
+        padding-bottom: 150%;
+    }
+}
+
+.wlCard:hover .wlPoster,
+.wlCard:focus .wlPoster,
+.wlCard:focus-visible .wlPoster {
+    box-shadow: 0 0 0 3px var(--wlAccent);
+}
+
+.wlNoImage {
+    position: absolute;
+    inset: 0;
+    display: flex !important;
+    align-items: center;
+    justify-content: center;
+    font-size: 3em !important;
+    color: var(--wlTextMuted);
+}
+
+.wlNoImage::before {
+    content: "\e02c";
+}
+
+.wlBadge {
+    position: absolute;
+    top: .4em;
+    right: .4em;
+    min-width: 1.6em;
+    height: 1.6em;
+    padding: 0 .35em;
+    border-radius: 1em;
+    background: var(--wlAccent);
+    color: var(--wlAccentText);
+    font-size: .8em;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+}
+
+.wlBadgePlayed .material-icons {
+    font-size: 1.2em;
+}
+
+/* Buttons on top of the poster image: always light on dark, independent of the theme */
+.wlCardActions {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    display: flex;
+    justify-content: flex-end;
+    gap: .3em;
+    padding: .4em;
+    background: linear-gradient(transparent, rgba(0, 0, 0, .75));
+    opacity: 0;
+    transition: opacity .15s ease;
+}
+
+.wlCard:hover .wlCardActions,
+.wlCard:focus-within .wlCardActions {
+    opacity: 1;
+}
+
+@media (hover: none) {
+    .wlCardActions {
+        opacity: 1;
+    }
+}
+
+.wlIconBtn {
+    font: inherit;
+    color: #fff;
+    background: rgba(0, 0, 0, .45);
+    border: 0;
+    border-radius: 50%;
+    width: 2.2em;
+    height: 2.2em;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    padding: 0;
+}
+
+.wlIconBtn:hover:not(:disabled),
+.wlIconBtn:focus-visible {
+    background: rgba(255, 255, 255, .25);
+}
+
+.wlIconBtn:disabled {
+    opacity: .3;
+    cursor: default;
+}
+
+.wlIconBtn .material-icons {
+    font-size: 1.25em;
+}
+
+.wlCardTitle,
+.wlCardSub {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    text-align: center;
+}
+
+.wlCardTitle {
+    margin-top: .5em;
+    font-weight: 500;
+    color: var(--wlText);
+}
+
+.wlCardSub {
+    font-size: .85em;
+    color: var(--wlTextMuted);
+}
+
+/* ---- Manage categories ---- */
+.wlManage {
+    background: var(--wlSurface);
+    border: var(--wlBorderWidth) solid var(--wlBorder);
+    border-radius: var(--wlRadius);
+    padding: 1em;
+    margin-bottom: 1.5em;
+    max-width: 40em;
+}
+
+.wlManageRow {
+    display: flex;
+    align-items: center;
+    gap: .4em;
+    padding: .25em 0;
+}
+
+.wlManageRow form {
+    flex: 1;
+}
+
+.wlManageCount {
+    color: var(--wlTextMuted);
+    min-width: 2em;
+    text-align: right;
+    margin-right: .3em;
+}
+
+/* Icon buttons in the manage panel sit on the page, so they follow the theme */
+.wlManage .wlIconBtn {
+    color: var(--wlText);
+    background: var(--wlSurface);
+}
+
+.wlManage .wlIconBtn:hover:not(:disabled),
+.wlManage .wlIconBtn:focus-visible {
+    background: var(--wlSurfaceHover);
+}
+
+.wlManage .wlDanger:hover:not(:disabled) {
+    color: var(--wlDanger);
+}
+
+.wlHint {
+    font-size: .85em;
+    color: var(--wlTextMuted);
+    margin-top: .5em;
+}
+
+.wlNewCat {
+    display: flex;
+    gap: .5em;
+    margin-bottom: .6em;
+}
+
+.wlPage input[type=text],
+.wlDialog input[type=text] {
+    font: inherit;
+    color: var(--wlText);
+    width: 100%;
+    box-sizing: border-box;
+    background: var(--wlInput);
+    border: var(--wlBorderWidth) solid var(--wlBorder);
+    border-radius: var(--wlRadiusSmall);
+    padding: .5em .75em;
+}
+
+.wlPage input[type=text]:focus,
+.wlDialog input[type=text]:focus {
+    outline: 2px solid var(--wlAccent);
+    outline-offset: 0;
+}
+
+.wlNewCat input[type=text] {
+    flex: 1;
+}
+
+/* ---- Category dialog ---- */
+.wlOverlay {
+    position: fixed;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 2000;
+    background: rgba(0, 0, 0, .6);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 1em;
+    -webkit-backdrop-filter: blur(4px);
+    backdrop-filter: blur(4px);
+}
+
+.wlDialog {
+    width: 100%;
+    max-width: 26em;
+    max-height: 85vh;
+    display: flex;
+    flex-direction: column;
+    background: var(--wlPaper);
+    color: var(--wlText);
+    border: var(--wlBorderWidth) solid var(--wlBorder);
+    border-radius: var(--wlRadius);
+    box-shadow: 0 1em 3em rgba(0, 0, 0, .5);
+    padding: 1.25em;
+    box-sizing: border-box;
+}
+
+.wlBusy .wlDialog {
+    cursor: progress;
+}
+
+.wlBusy .wlCatList {
+    opacity: .6;
+    pointer-events: none;
+}
+
+.wlDialogHead {
+    display: flex;
+    align-items: center;
+    gap: .75em;
+    margin-bottom: 1em;
+}
+
+.wlDialogHead h3 {
+    margin: 0;
+    font-size: 1.25em;
+}
+
+.wlHeadIcon {
+    font-size: 2em !important;
+    color: var(--wlAccent);
+}
+
+.wlDialogItem {
+    font-size: .9em;
+    color: var(--wlTextMuted);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    max-width: 19em;
+}
+
+.wlCatList {
+    overflow-y: auto;
+    margin: 0 -.5em .75em;
+}
+
+.wlCatRow {
+    display: flex;
+    align-items: center;
+    gap: .75em;
+    padding: .65em .5em;
+    border-radius: var(--wlRadiusSmall);
+    cursor: pointer;
+}
+
+.wlCatRow:hover,
+.wlCatRow:focus-within {
+    background: var(--wlSurface);
+}
+
+.wlCatRow-on .wlCatName {
+    font-weight: 600;
+}
+
+.wlCatName {
+    flex: 1;
+}
+
+.wlCatCount {
+    color: var(--wlTextMuted);
+    font-size: .9em;
+}
+
+.wlEmptyCats {
+    padding: .5em;
+    color: var(--wlTextMuted);
+}
+
+.wlDialogFoot {
+    display: flex;
+    justify-content: flex-end;
+    gap: .5em;
+    flex-wrap: wrap;
+    margin-top: .25em;
+}
+
+/* ---- Toast ---- */
+.wlToast {
+    position: fixed;
+    left: 50%;
+    bottom: 2em;
+    transform: translate(-50%, 1em);
+    z-index: 2100;
+    background: var(--wlToastBg);
+    color: var(--wlToastText);
+    padding: .7em 1.2em;
+    border-radius: 2em;
+    box-shadow: 0 .5em 1.5em rgba(0, 0, 0, .4);
+    opacity: 0;
+    transition: opacity .25s ease, transform .25s ease;
+    pointer-events: none;
+}
+
+.wlToast-visible {
+    opacity: 1;
+    transform: translate(-50%, 0);
+}
+
+/* ---- "Watchlist" link next to "Favorites" (Modern layout) ---- */
+.wlNavLink.wlNavLink-active {
+    color: var(--jf-palette-primary-main, #00a4dc) !important;
+}
+
+/* ---- Collapsible groups (Movies / Series) in the default category ---- */
+.wlGroup {
+    margin: 0 0 1em;
+}
+
+.wlGroupTitle {
+    display: inline-flex;
+    align-items: center;
+    gap: .35em;
+    cursor: pointer;
+    list-style: none;
+    font-size: 1.05em;
+    font-weight: 600;
+    padding: .3em .7em .3em .3em;
+    margin-bottom: .6em;
+    border-radius: var(--wlRadiusSmall);
+    color: var(--wlText);
+    user-select: none;
+}
+
+.wlGroupTitle::-webkit-details-marker {
+    display: none;
+}
+
+.wlGroupTitle:hover,
+.wlGroupTitle:focus-visible {
+    background: var(--wlSurface);
+    outline: none;
+}
+
+.wlGroupCount {
+    font-size: .8em;
+    font-weight: 400;
+    color: var(--wlTextMuted);
+}
+
+.material-icons.wlChevron::before {
+    content: "\e5cc"; /* chevron_right */
+}
+
+.material-icons.wlChevron {
+    font-size: 1.3em;
+    transition: transform .15s ease;
+}
+
+.wlGroup[open] > .wlGroupTitle .wlChevron {
+    transform: rotate(90deg);
+}
+
+.wlGroup:not([open]) > .wlGroupTitle {
+    margin-bottom: 0;
+}
+
+/* ---- Default category in the manage panel ---- */
+.wlManageRow-default input[type=text]:disabled {
+    opacity: .75;
+    cursor: not-allowed;
+}
+
+.wlManage .wlLocked,
+.wlManage .wlLocked:hover {
+    background: transparent !important;
+    color: var(--wlTextMuted);
+    cursor: default;
+}
+
+/* ---- "Show all" link in the overview ---- */
+.wlSectionHead {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 1em;
+    flex-wrap: wrap;
+}
+
+.wlMore {
+    font: inherit;
+    font-size: .95em;
+    color: var(--wlAccent);
+    background: none;
+    border: 0;
+    padding: .2em .4em;
+    border-radius: var(--wlRadiusSmall);
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: .1em;
+}
+
+.wlMore:hover,
+.wlMore:focus-visible {
+    background: var(--wlSurface);
+    outline: none;
+}
+
+.wlMore .wlChevron {
+    font-size: 1.2em;
+}
+
+/* Overview ("All"): one horizontal row per category/group, like Jellyfin's favorites rows */
+.wlGrid.wlRow {
+    display: flex;
+    gap: .8em;
+    overflow-x: auto;
+    overflow-y: hidden;
+    scroll-snap-type: x proximity;
+    padding: 4px 4px .6em;
+    margin: -4px -4px 0;
+    scrollbar-width: thin;
+}
+
+.wlGrid.wlRow > .wlCard {
+    flex: 0 0 auto;
+    width: 150px;
+    scroll-snap-align: start;
+}
+
+@media (min-width: 1500px) {
+    .wlGrid.wlRow > .wlCard {
+        width: 165px;
+    }
+}
+
+@media (max-width: 600px) {
+    .wlGrid.wlRow > .wlCard {
+        width: 110px;
+    }
+}
+
+.layout-tv .wlGrid.wlRow > .wlCard {
+    width: 190px;
+}

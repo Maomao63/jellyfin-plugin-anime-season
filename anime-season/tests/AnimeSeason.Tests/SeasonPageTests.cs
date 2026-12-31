@@ -1,0 +1,149 @@
+using System.Net;
+using System.Text.Json;
+using Jellyfin.Plugin.AnimeSeason.Core;
+using Xunit;
+
+namespace AnimeSeason.Tests;
+
+public class SeasonPageTests : ILibraryIndex
+{
+    private const string AniList = "POST /";
+    private const string Mapping = "GET /Fribb/anime-lists/master/anime-list-full.json";
+    private const string Sonarr = "GET /api/v3/series";
+    private static readonly Guid Me = Guid.NewGuid();
+
+    private readonly FakeTime _time = new(new DateTimeOffset(2026, 12, 21, 12, 0, 0, TimeSpan.Zero));
+    private readonly FakeHttp _http = new();
+    private readonly SeasonPage _page;
+    private LibrarySnapshot? _library = new([], []);
+    private bool _seerr = true;
+
+    public SeasonPageTests()
+    {
+        _http.On(AniList, call =>
+        {
+            var season = JsonDocument.Parse(call.Body).RootElement.GetProperty("variables").GetProperty("season").GetString();
+            var id = season == "FALL" ? 1 : 2;
+            return FakeHttp.Json("{\"data\":{\"Page\":{\"pageInfo\":{\"hasNextPage\":false},\"media\":[{\"id\":" + id + ",\"format\":\"TV\",\"episodes\":12}]}}}");
+        });
+        _http.On(Mapping, """[{"anilist_id":1,"tvdb_id":400,"themoviedb_id":{"tv":500},"season":{"tvdb":1,"tmdb":1}},{"anilist_id":2,"tvdb_id":401,"themoviedb_id":{"tv":501},"season":{"tvdb":1,"tmdb":1}}]""");
+        _http.On(Sonarr, """[{"tvdbId":401,"monitored":true,"seasons":[{"seasonNumber":1,"monitored":true}]}]""");
+        _http.On("GET /api/v3/movie", "[]");
+        _page = Page();
+    }
+
+    private SeasonPage Page()
+        => new(
+            new AniListClient(_http.Client, _time),
+            new MappingStore(_http.Client, _time),
+            new ArrStatus(new SonarrClient(_http.Client), new RadarrClient(_http.Client), () => new("http://sonarr", "k", "http://radarr", "k"), _time),
+            this,
+            () => _seerr,
+            _time);
+
+    public LibrarySnapshot Load(Guid userId, IReadOnlySet<int> tvdbIds, IReadOnlySet<int> tmdbTvIds, IReadOnlySet<int> tmdbMovieIds)
+        => _library ?? throw new InvalidOperationException("database broken");
+
+    private Task<SeasonPageView> Load(bool direct = false) => _page.LoadAsync(Me, direct, TestContext.Current.CancellationToken);
+
+    [Fact]
+    public async Task Shows_current_and_next_season()
+    {
+        _library = new([TestData.Series(400, 500, (1, 12))], []);
+
+        var view = await Load();
+
+        Assert.Equal(["2026-FALL", "2027-WINTER"], view.Seasons.Select(s => s.Key));
+        Assert.Equal(["present", "requested"], view.Seasons.Select(s => s.Items[0].State));
+        Assert.Equal("ok", view.Seerr);
+        Assert.Equal(("seerr", true), (view.SeriesVia, view.CanRequestFilms));
+        Assert.Empty(view.Warnings);
+    }
+
+    [Fact]
+    public async Task Links_to_sonarr_can_be_left_out()
+    {
+        _http.On(Sonarr, """[{"tvdbId":401,"titleSlug":"serie","monitored":true,"seasons":[{"seasonNumber":1,"monitored":true}]}]""");
+
+        var view = await Load();
+
+        Assert.Null(view.Seasons[0].Items[0].ArrLink);
+        Assert.Equal(new ArrLink("Sonarr", "http://sonarr/series/serie"), view.Seasons[1].Items[0].ArrLink);
+        Assert.All(view.WithoutArrLinks().Seasons.SelectMany(s => s.Items), i => Assert.Null(i.ArrLink));
+        Assert.Equal("requested", view.WithoutArrLinks().Seasons[1].Items[0].State);
+    }
+
+    [Fact]
+    public async Task Seerr_is_never_asked_for_the_page()
+    {
+        await Load();
+        Assert.DoesNotContain(_http.Calls, c => c.Path.Contains("/api/v1/"));
+
+        _seerr = false;
+        var view = await Load();
+        Assert.Equal(("off", "", false), (view.Seerr, view.SeriesVia, view.CanRequestFilms));
+        Assert.Equal("requested", view.Seasons[1].Items[0].State);
+    }
+
+    [Fact]
+    public async Task Series_go_to_sonarr_without_seerr()
+    {
+        _seerr = false;
+        var view = await Load(direct: true);
+
+        Assert.Equal(("sonarr", false), (view.SeriesVia, view.CanRequestFilms));
+        Assert.All(view.Seasons.SelectMany(x => x.Items), i => Assert.True(i.Direct));
+        _library = null;
+        Assert.Equal("", (await Load(direct: true)).SeriesVia);
+    }
+
+    [Fact]
+    public async Task Sonarr_down_still_shows_the_page()
+    {
+        _http.On(Sonarr, "", HttpStatusCode.BadGateway);
+
+        var view = await Load();
+
+        Assert.Equal(2, view.Seasons.Count);
+        Assert.Equal("missing", view.Seasons[1].Items[0].State);
+        Assert.Equal(("seerr", true), (view.SeriesVia, view.CanRequestFilms)); // Seerr refuses doubles itself
+        Assert.Contains("Sonarr", Assert.Single(view.Warnings));
+    }
+
+    [Fact]
+    public async Task Broken_library_or_mapping_locks_requests_and_warns()
+    {
+        _library = null;
+        var view = await Load();
+        Assert.Equal(("", false), (view.SeriesVia, view.CanRequestFilms)); // else titles you already have could be requested again
+        Assert.Single(view.Warnings);
+
+        _library = new([], []);
+        _time.Now += TimeSpan.FromHours(25);
+        _http.On(Mapping, "", HttpStatusCode.BadGateway);
+        view = await Page().LoadAsync(Me, false, TestContext.Current.CancellationToken);
+        Assert.Equal(("", false), (view.SeriesVia, view.CanRequestFilms));
+        Assert.Single(view.Warnings);
+    }
+
+    [Fact]
+    public async Task One_failing_season_does_not_hide_the_other()
+    {
+        _http.On(AniList, call => call.Body.Contains("FALL")
+            ? FakeHttp.Json("{\"data\":{\"Page\":{\"media\":[{\"id\":1}]}}}")
+            : FakeHttp.Json("{}", HttpStatusCode.InternalServerError));
+
+        var view = await Load();
+
+        Assert.Equal("2026-FALL", Assert.Single(view.Seasons).Key);
+        Assert.Single(view.Warnings);
+    }
+
+    [Fact]
+    public async Task AniList_down_is_an_error()
+    {
+        _http.On(AniList, "{}", HttpStatusCode.InternalServerError);
+
+        await Assert.ThrowsAsync<ServiceException>(() => Load());
+    }
+}

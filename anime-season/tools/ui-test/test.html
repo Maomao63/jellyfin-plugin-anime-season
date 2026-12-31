@@ -1,0 +1,324 @@
+<!doctype html>
+<html dir="ltr" lang="en">
+<head>
+<meta charset="utf-8">
+<title>Anime Season harness</title>
+<link rel="stylesheet" href="1133.03edf3bb7ee048ee10be.css">
+<link rel="stylesheet" href="main.jellyfin.d0fe7ebed50c35511f89.css">
+<link rel="stylesheet" href="books.6b7ab6a1096d9e9f9f51.css">
+<link rel="stylesheet" href="90993.4504a59950367db8b4f3.css">
+<link rel="stylesheet" href="47472.ead193e1e4096120377c.css">
+<link rel="stylesheet" href="home-tsx.d3bf094b69e3b7e9a426.css">
+<script>
+  var P = new URLSearchParams(location.search);
+  var THEME = P.get('theme') || 'dark';
+  var MODE = P.get('mode') || 'home';
+  if (P.get('lang')) document.documentElement.lang = P.get('lang');
+  if (P.get('sort')) try { localStorage.setItem('watchlist-prefs', JSON.stringify({ sort: P.get('sort') })); } catch (e) {}
+  var base = THEME === 'elegantfin' ? 'dark' : THEME;
+  document.write('<link rel="stylesheet" href="themes/' + base + '/theme.css">');
+  if (THEME === 'elegantfin') document.write('<link rel="stylesheet" href="elegantfin.css">');
+  if (P.get('legacy')) document.documentElement.classList.add('layout-desktop');
+  if (P.get('demo')) document.write('<style>.wlCardActions{opacity:0!important}.wlGrid .wlCard:first-child .wlCardActions{opacity:1!important}#indexPage>#homeTab .sections>*:not(.demoDetail):not(.demoDetailsPage){display:none}#indexPage{padding-top:3.2em!important}</style>');
+  if (P.get('notrans')) document.write('<style>*{transition:none!important}</style>');
+</script>
+<script>if (!P.get('alone')) document.write('<link rel="stylesheet" href="watchlist.css">');</script>
+<link rel="stylesheet" href="season.css">
+<style>
+  /* Minimal stand-ins for layout bits normally set by jellyfin-web JS */
+  .skinHeader { position: fixed; top: 0; left: 0; right: 0; z-index: 10; padding: .5em 1em; }
+  .headerTabs { display: flex; justify-content: center; }
+  #indexPage { padding-top: 5em; }
+  .demoCards { display: flex; gap: 1em; padding: 1em 3.3%; }
+  .demoCard { width: 160px; }
+  .demoDetail { padding: 1em 3.3%; }
+</style>
+</head>
+<body class="force-scroll">
+<header id="modernBar" style="display:none;position:fixed;top:0;left:0;right:0;z-index:20;height:48px;align-items:center;gap:.25em;padding:0 1em;background:#1a2030;color:#fff;font-family:sans-serif">
+  <a class="MuiButton-root MuiButton-text MuiButton-colorInherit" href="#/home" style="color:inherit;text-decoration:none;font-weight:700;margin-right:1em">Jellyfin</a>
+  <a class="MuiButton-root MuiButton-text MuiButton-colorInherit" href="#/home?tab=1" style="color:inherit;text-decoration:none;display:inline-flex;align-items:center;gap:6px;padding:6px 8px"><span class="MuiButton-startIcon"><svg class="MuiSvgIcon-root" focusable="false" aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="m12 21.35-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54z"></path></svg></span>Favorites</a>
+  <a class="MuiButton-root MuiButton-text MuiButton-colorInherit" href="#/tv?topParentId=x" style="color:inherit;text-decoration:none;display:inline-flex;align-items:center;gap:6px;padding:6px 8px"><span class="MuiButton-startIcon"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M21 3H3c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h5v2h8v-2h5c1.1 0 1.99-.9 1.99-2L23 5c0-1.1-.9-2-2-2m0 14H3V5h18z"></path></svg></span>Shows</a>
+</header>
+<div id="legacyHeaderWrap"><div class="skinHeader skinHeader-withBackground noHomeButtonHeader">
+  <div class="headerTabs sectionTabs">
+    <div is="emby-tabs" class="tabs-viewmenubar emby-tabs">
+      <div class="emby-tabs-slider" style="white-space:nowrap;">
+        <button type="button" is="emby-button" class="emby-tab-button emby-button emby-tab-button-active" data-index="0"><div class="emby-button-foreground">Home</div></button>
+        <button type="button" is="emby-button" class="emby-tab-button emby-button" data-index="1"><div class="emby-button-foreground">Favorites</div></button>
+      </div>
+    </div>
+  </div>
+</div>
+</div>
+<script>if (P.get('modern')) { document.getElementById('modernBar').style.display = 'flex'; document.getElementById('legacyHeaderWrap').style.display = 'none'; if (P.get('noskin')) document.getElementById('legacyHeaderWrap').remove(); }</script>
+<div class="mainAnimatedPages skinBody">
+  <div id="indexPage" class="page mainAnimatedPage homePage libraryPage allLibraryPage pageWithAbsoluteTabs withTabs">
+    <div class="tabContent pageTabContent is-active" id="homeTab" data-index="0">
+      <div class="sections">
+        <div class="demoDetailsPage" style="display:none">
+          <div style="display:flex;gap:2em;align-items:flex-start;padding:2em 3.3%">
+            <div id="demoPoster" style="width:180px;aspect-ratio:2/3;border-radius:.6em;background:#333 center/cover;flex:none;box-shadow:0 .5em 1.5em rgba(0,0,0,.5)"></div>
+            <div style="flex:1;min-width:0">
+              <h1 style="margin:.2em 0 .3em;font-size:2.2em">The Last Lighthouse</h1>
+              <div style="opacity:.75;margin-bottom:1.2em">2024 &nbsp;·&nbsp; 1h 52m &nbsp;·&nbsp; Drama, Mystery</div>
+              <div class="mainDetailButtons detailButtons" style="display:flex;gap:.3em;flex-wrap:wrap">
+                <button is="emby-button" type="button" class="button-flat btnPlay detailButton emby-button" title="Play"><div class="detailButton-content"><span class="material-icons detailButton-icon play_arrow" aria-hidden="true"></span></div></button>
+                <button is="emby-playstatebutton" type="button" class="button-flat btnPlaystate detailButton emby-button" title="Mark played"><div class="detailButton-content"><span class="material-icons detailButton-icon check" aria-hidden="true"></span></div></button>
+                <button is="emby-ratingbutton" type="button" class="button-flat btnUserRating detailButton emby-button" data-id="m1" title="Favorite"><div class="detailButton-content"><span class="material-icons detailButton-icon favorite" aria-hidden="true"></span></div></button>
+                <button is="emby-button" type="button" class="button-flat btnMoreCommands detailButton emby-button" title="More"><div class="detailButton-content"><span class="material-icons detailButton-icon more_vert" aria-hidden="true"></span></div></button>
+              </div>
+              <p style="opacity:.75;max-width:40em;line-height:1.5;margin-top:1.2em">A retired keeper returns to the island where his brother vanished thirty years ago. (Fictional demo title.)</p>
+            </div>
+          </div>
+        </div>
+        <div class="demoDetail">
+          <div class="mainDetailButtons detailButtons">
+            <button is="emby-ratingbutton" type="button" class="button-flat btnUserRating detailButton emby-button" data-id="a1" data-demo-id="m1" title="Favorite"><div class="detailButton-content"><span class="material-icons detailButton-icon favorite" aria-hidden="true"></span></div></button>
+          </div>
+        </div>
+        <div class="demoCards">
+          <div class="card portraitCard demoCard"><div class="cardBox cardBox-bottompadded"><div class="cardScalable"><div class="cardPadder cardPadder-portrait"></div><div class="cardImageContainer coveredImage cardContent" style="background:#556"></div>
+            <div class="cardOverlayContainer itemAction" style="opacity:1"><div class="cardOverlayButton-br flex">
+              <button is="emby-ratingbutton" type="button" class="cardOverlayButton cardOverlayButton-hover itemAction paper-icon-button-light" data-id="b2" data-itemtype="Series"><span class="material-icons cardOverlayButtonIcon cardOverlayButtonIcon-hover favorite" aria-hidden="true"></span></button>
+            </div></div></div><div class="cardText">Card</div></div></div>
+          <div class="card portraitCard demoCard" data-type="Episode"><div class="cardBox cardBox-bottompadded"><div class="cardScalable"><div class="cardPadder cardPadder-portrait"></div><div class="cardImageContainer coveredImage cardContent" style="background:#565"></div>
+            <div class="cardOverlayContainer itemAction" style="opacity:1"><div class="cardOverlayButton-br flex">
+              <button is="emby-ratingbutton" type="button" class="cardOverlayButton cardOverlayButton-hover itemAction paper-icon-button-light" data-id="ep9" data-itemtype="Episode"><span class="material-icons cardOverlayButtonIcon cardOverlayButtonIcon-hover favorite" aria-hidden="true"></span></button>
+              <button is="emby-ratingbutton" type="button" class="cardOverlayButton cardOverlayButton-hover itemAction paper-icon-button-light" data-id="ep8" data-itemtype="Episode"><span class="material-icons cardOverlayButtonIcon cardOverlayButtonIcon-hover favorite" aria-hidden="true"></span></button>
+            </div></div></div><div class="cardText">Episode cards (series on list / not)</div></div></div>
+        </div>
+        <div class="listItem listItem-border" style="margin:0 3.3%">
+          <div class="listItemBody"><div class="listItemBodyText">S01E03 · Episode</div></div>
+          <button is="emby-ratingbutton" type="button" class="listItemButton paper-icon-button-light" data-id="c3" data-itemtype="Episode"><span class="material-icons favorite" aria-hidden="true"></span></button>
+        </div>
+      </div>
+    </div>
+    <div class="tabContent pageTabContent" id="favoritesTab" data-index="1"><div class="sections"></div></div>
+  </div>
+</div>
+
+<script>
+  // ---- Mock ApiClient + server ----
+  var colors = ['#7b3fa0', '#1f6fa8', '#a8461f', '#2e8b57', '#8b2e5a', '#555'];
+  function poster(id) {
+    var c = colors[id.charCodeAt(1) % colors.length];
+    return 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="200" height="300"><rect width="200" height="300" fill="' + c + '"/><text x="100" y="160" font-size="40" text-anchor="middle" fill="white" font-family="sans-serif">' + id + '</text></svg>');
+  }
+  var ITEMS = {
+    a1: { Id: 'a1', Type: 'Movie', Name: 'Dune: Part Two', ProductionYear: 2024, ImageTags: { Primary: 'x' }, UserData: { Played: false } },
+    ep9: { Id: 'ep9', Type: 'Episode', Name: 'Episode 6', SeriesId: 'b2', SeriesName: 'Frieren', UserData: { Played: false } },
+    ep8: { Id: 'ep8', Type: 'Episode', Name: 'Episode 2', SeriesId: 'zz', SeriesName: 'Other', UserData: { Played: false } },
+    b2: { Id: 'b2', Type: 'Series', Name: 'Frieren', ProductionYear: 2023, ImageTags: { Primary: 'x' }, UserData: { Played: false, UnplayedItemCount: 12 } },
+    c3: { Id: 'c3', Type: 'Episode', Name: 'The Kingdom', SeriesName: 'Shogun', SeriesId: 'd4', SeriesPrimaryImageTag: 'x', ParentIndexNumber: 1, IndexNumber: 3, UserData: { Played: false } },
+    e5: { Id: 'e5', Type: 'Season', Name: 'Season 2', SeriesName: 'Arcane', SeriesId: 'e5', ImageTags: { Primary: 'x' }, UserData: { Played: false, UnplayedItemCount: 9 } },
+    f6: { Id: 'f6', Type: 'Movie', Name: 'Oppenheimer – a very long title that should be cut off', ProductionYear: 2023, ImageTags: { Primary: 'x' }, UserData: { Played: true } },
+    g7: { Id: 'g7', Type: 'Movie', Name: 'No Image Movie', ProductionYear: 2020, ImageTags: {}, UserData: { Played: false } }
+  };
+  // ---- Demo mode (README screenshots): fictional titles, generated posters ----
+  if (P.get('demo')) {
+    var DEMO_COLORS = [['#2b1055', '#7597de'], ['#0f2027', '#2c5364'], ['#42275a', '#734b6d'], ['#16222a', '#3a6073'], ['#3a1c71', '#d76d77'], ['#1d2b64', '#f8cdda'], ['#134e5e', '#71b280'], ['#4b134f', '#c94b4b'], ['#232526', '#414345'], ['#0b486b', '#f56217']];
+    var DEMO_ICONS = { Movie: 'M18 4l2 4h-3l-2-4h-2l2 4h-3l-2-4H8l2 4H7L5 4H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V4z', Series: 'M21 3H3c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h5v2h8v-2h5c1.1 0 1.99-.9 1.99-2L23 5c0-1.1-.9-2-2-2m0 14H3V5h18z' };
+    poster = function (id) {
+      var item = ITEMS[id] || {};
+      var c = DEMO_COLORS[(id.charCodeAt(0) * 3 + id.charCodeAt(1)) % DEMO_COLORS.length];
+      var title = (item.SeriesName || item.Name || '').toUpperCase();
+      var words = title.split(' '), lines = [], line = '';
+      words.forEach(function (w) { if ((line + ' ' + w).trim().length > 11) { lines.push(line.trim()); line = w; } else { line += ' ' + w; } });
+      lines.push(line.trim());
+      var text = lines.slice(0, 3).map(function (l, i) { return '<text x="100" y="' + (205 + i * 26) + '" font-size="19" font-weight="700" text-anchor="middle" fill="white" font-family="Noto Sans, sans-serif" letter-spacing="0.5">' + l.replace(/&/g, '&amp;') + '</text>'; }).join('');
+      var icon = DEMO_ICONS[item.Type === 'Movie' ? 'Movie' : 'Series'];
+      return 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="200" height="300"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="' + c[0] + '"/><stop offset="1" stop-color="' + c[1] + '"/></linearGradient></defs><rect width="200" height="300" fill="url(#g)"/><circle cx="150" cy="60" r="70" fill="white" fill-opacity="0.07"/><g transform="translate(76 70) scale(2)" fill="white" fill-opacity="0.85"><path d="' + icon + '"/></g>' + text + '</svg>');
+    };
+    ITEMS = {
+      m1: { Id: 'm1', Type: 'Movie', Name: 'The Last Lighthouse', ProductionYear: 2024, ImageTags: { Primary: 'x' }, UserData: { Played: false } },
+      m2: { Id: 'm2', Type: 'Movie', Name: 'Paper Moon City', ProductionYear: 2023, ImageTags: { Primary: 'x' }, UserData: { Played: true } },
+      m3: { Id: 'm3', Type: 'Movie', Name: 'Northbound', ProductionYear: 2022, ImageTags: { Primary: 'x' }, UserData: { Played: false } },
+      m4: { Id: 'm4', Type: 'Movie', Name: 'Glass Garden', ProductionYear: 2025, ImageTags: { Primary: 'x' }, UserData: { Played: false } },
+      m5: { Id: 'm5', Type: 'Movie', Name: 'Echoes of Tomorrow', ProductionYear: 2021, ImageTags: { Primary: 'x' }, UserData: { Played: false } },
+      s1: { Id: 's1', Type: 'Series', Name: 'Starfall Academy', ProductionYear: 2023, ImageTags: { Primary: 'x' }, UserData: { Played: false, UnplayedItemCount: 12 } },
+      s2: { Id: 's2', Type: 'Season', Name: 'Season 2', SeriesName: 'Harbor Lights', SeriesId: 's2', ImageTags: { Primary: 'x' }, UserData: { Played: false, UnplayedItemCount: 8 } },
+      s3: { Id: 's3', Type: 'Episode', Name: 'The Long Night', SeriesName: 'Iron Valley', SeriesId: 's3', SeriesPrimaryImageTag: 'x', ParentIndexNumber: 1, IndexNumber: 4, UserData: { Played: false } },
+      s4: { Id: 's4', Type: 'Series', Name: 'Midnight Bakery', ProductionYear: 2024, ImageTags: { Primary: 'x' }, UserData: { Played: false, UnplayedItemCount: 24 } },
+      a1: { Id: 'a1', Type: 'Series', Name: 'Sky Pirates', ProductionYear: 2022, ImageTags: { Primary: 'x' }, UserData: { Played: false, UnplayedItemCount: 13 } },
+      a2: { Id: 'a2', Type: 'Series', Name: 'Moonlit Blade', ProductionYear: 2025, ImageTags: { Primary: 'x' }, UserData: { Played: false, UnplayedItemCount: 10 } },
+      a3: { Id: 'a3', Type: 'Movie', Name: 'Spirit Train', ProductionYear: 2020, ImageTags: { Primary: 'x' }, UserData: { Played: false } }
+    };
+    var D = function (id, h) { return { itemId: id, addedAt: '2026-10-31T' + (10 + h) + ':00:00Z' }; };
+    var LIST = { version: 1, categories: [
+      { id: 'c-1', name: 'Watch later', isDefault: true, items: [D('m1', 9), D('s1', 8), D('m2', 7), D('s2', 6), D('m3', 5), D('s3', 4), D('m4', 3), D('s4', 2), D('m5', 1)] },
+      { id: 'c-2', name: 'Anime', items: [D('a1', 3), D('a2', 2), D('a3', 1)] },
+      { id: 'c-3', name: 'Rewatch', items: [D('m2', 1)] },
+      { id: 'c-4', name: 'Movie night', items: [] }
+    ] };
+  }
+  if (!P.get('demo')) var LIST = { version: 1, categories: [
+    { id: 'c-1', name: 'Watch later', isDefault: true, items: [{ itemId: 'b2', addedAt: '2026-10-31T11:00:00Z' }, { itemId: 'e5', addedAt: '2026-10-31T11:30:00Z' }].concat( [{ itemId: 'a1', addedAt: '2026-10-30T10:00:00Z' }, { itemId: 'c3', addedAt: '2026-10-31T10:00:00Z' }, { itemId: 'f6', addedAt: '2026-10-29T10:00:00Z' }, { itemId: 'g7', addedAt: '2026-10-28T10:00:00Z' }]) },
+    { id: 'c-2', name: 'Anime', items: [{ itemId: 'b2', addedAt: '2026-10-31T09:00:00Z' }, { itemId: 'e5', addedAt: '2026-10-31T08:00:00Z' }] },
+    { id: 'c-3', name: 'Movie night', items: [] }
+  ] };
+  // many=1: lots of items to check the "All" preview limit
+  if (P.get('many')) {
+    for (var n = 0; n < 14; n++) {
+      ITEMS['x' + n] = { Id: 'x' + n, Type: 'Movie', Name: 'Movie ' + n, ProductionYear: 2000 + n, ImageTags: { Primary: 'x' }, UserData: { Played: false } };
+      LIST.categories[0].items.push({ itemId: 'x' + n, addedAt: '2026-11-01T' + String(10 + n).padStart(2, '0') + ':00:00Z' });
+    }
+    for (var k = 0; k < 11; k++) {
+      ITEMS['y' + k] = { Id: 'y' + k, Type: 'Series', Name: 'Show ' + k, ProductionYear: 2010 + k, ImageTags: { Primary: 'x' }, UserData: { Played: false } };
+      LIST.categories[1].items.push({ itemId: 'y' + k, addedAt: '2026-11-02T' + String(10 + k).padStart(2, '0') + ':00:00Z' });
+    }
+  }
+  // Items in an anime library (Watchlist/Anime endpoint)
+  var ANIME = P.get('demo') ? ['a1', 'a2', 'a3'] : ['b2'];
+  window.ApiClient = {
+    accessToken: function () { return 't'; },
+    getCurrentUserId: function () { return 'u1'; },
+    serverId: function () { return 's1'; },
+    getUrl: function (path, params) {
+      var m = /Items\/(\w+)\/Images/.exec(path);
+      if (m) return poster(m[1]);
+      return 'mock://' + path + (params ? '?' + new URLSearchParams(params) : '');
+    }
+  };
+  function json(o) { return Promise.resolve(new Response(JSON.stringify(o), { status: 200, headers: { 'Content-Type': 'application/json' } })); }
+  // ---- Anime Season (invented titles) ----
+  // via=seerr: a user who may not request in Sonarr
+  var VIA = P.get('via') === null ? 'sonarr' : P.get('via');
+  function card(id, title, state, more) {
+    var c = colors[id % colors.length];
+    return Object.assign({ aniListId: id, malId: id, title: title, titleRomaji: '', titleNative: 'アニメ', color: c, genres: ['Action', 'Fantasy'], format: 'TV', status: 'RELEASING',
+      cover: 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="200" height="300"><rect width="200" height="300" fill="' + c + '"/></svg>'),
+      episodes: 12, score: 78, start: '2026-10-05', year: 2026, studio: 'Studio Demo', siteUrl: 'https://anilist.co/anime/' + id, description: 'First paragraph.\n\nSecond paragraph with <b>angle brackets</b>.',
+      target: { mediaType: 'tv', tmdbId: 1000 + id, season: 2, guessed: false }, state: state, have: 0, total: 12, direct: VIA === 'sonarr', arrHave: 0, arrTotal: 0 }, more);
+  }
+  var FALL = [
+    card(1, 'Sky Pirates', 'present', { have: 7, arrLink: { service: 'Sonarr', url: 'http://sonarr.test/series/sky-pirates' } }),
+    card(2, 'Moonlit Blade', 'present', { have: 12, status: 'FINISHED' }),
+    card(3, 'Harbor Lights', 'requested', { arrHave: 2, arrTotal: 8 }),
+    card(4, 'Paper Moon City: The Very Long Title That Needs Two Lines And More', 'missing', { titleRomaji: 'Kami no Tsuki', target: { mediaType: 'tv', tmdbId: 1004, season: 2, guessed: true } }),
+    card(5, 'Glass Garden', 'missing', { format: 'MOVIE', direct: false, episodes: 1, total: 1, target: { mediaType: 'movie', tmdbId: 1005, season: 0, guessed: false } }),
+    card(6, '<img src=x onerror=window.XSS=1>', 'unmapped', { target: null, genres: [], studio: '', score: 0, episodes: 0, start: '', cover: '' })
+  ];
+  var SEERR = P.get('seerr') || 'ok';
+  var SEASONS = { isAdmin: !P.get('user'), finishEnabled: !P.get('user'), seerr: SEERR, seriesVia: VIA, canRequestFilms: SEERR === 'ok', warnings: P.get('warn') ? ['Winter 2027: AniList cannot be reached right now.', 'Radarr is not set up in the plugin settings yet. Requested films are therefore not marked.'] : [],
+    seasons: [{ key: '2026-FALL', label: 'Fall 2026', items: FALL }, { key: '2027-WINTER', label: 'Winter 2027', items: [card(7, 'Starfall Academy', 'missing', { status: 'NOT_YET_RELEASED', start: '2027-01' })] }] };
+  var POSTS = [];
+  function seasonApi(path, method, opts) {
+    if (path === 'Seasons') return P.get('down') ? Promise.resolve(new Response('{"message":"AniList cannot be reached right now."}', { status: 422 })) : json(SEASONS);
+    if (path.indexOf('Series/') === 0) return json([{ number: 1, name: 'Season 1', episodes: 12, requestable: false }, { number: 2, name: 'Season 2', episodes: 12, requestable: true }, { number: 3, name: 'Season 3', episodes: 0, requestable: true }]);
+    if (path.indexOf('Search') === 0) return json([{ mediaType: 'tv', tmdbId: 9, title: 'Series hit', year: 2026 }, { mediaType: 'movie', tmdbId: 10, title: 'Film hit', year: 2025 }]);
+    if (path === 'Requests') { POSTS.push(JSON.parse(opts.body)); return json(P.get('refuse') ? { ok: false, message: 'You have reached your request limit in Seerr.' } : { ok: true, message: 'Requested.' }); }
+    if (path.indexOf('Sonarr/Match') === 0) {
+      var id = Number(/aniListId=(\d+)/.exec(path)[1]), given = /tvdbId=(\d+)/.exec(path);
+      if (id === 6 && !given) return json({ series: null, seasons: [], season: 0, guessed: false, missing: false });
+      var S = function (n, files, total, on) { return { number: n, files: files, total: total, monitored: on }; };
+      var series = { tvdbId: given ? Number(given[1]) : 500 + id, title: given ? 'Picked by hand' : FALL.concat(SEASONS.seasons[1].items).filter(function (c) { return c.aniListId === id; })[0].title, year: 2026, overview: 'What it is about.', inSonarr: id !== 7 && id !== 4, url: id === 3 ? 'http://sonarr.test/series/x' : null };
+      return json({ series: series, season: given ? 0 : id === 4 ? 2 : 1, guessed: id === 4, missing: false, seasons: id === 3 ? [S(1, 2, 8, true)] : given ? [S(1, 12, 12, true), S(2, 0, 12, false)] : [S(1, 0, 0, false), S(2, 0, 0, false)] });
+    }
+    if (path.indexOf('Sonarr/Search') === 0) return json([{ tvdbId: 901, title: 'Series hit', year: 2026, inSonarr: true }, { tvdbId: 902, title: 'Other hit (2020)', year: 2020, inSonarr: false }]);
+    if (path === 'Sonarr/Requests') { POSTS.push(JSON.parse(opts.body)); return json(P.get('refuse') ? { ok: false, message: 'Sonarr answered with error 400. (Path is already configured)' } : { ok: true, message: JSON.parse(opts.body).link ? 'Match saved.' : 'Added to Sonarr.' }); }
+    if (path === 'FinishRun') return json({ checked: 40, added: 2, removed: 0, skipped: 1, notes: ['Moonlit Blade: in Fall 2026-Finish'] });
+    return Promise.resolve(new Response(null, { status: 404 }));
+  }
+  window.fetch = function (url, opts) {
+    url = String(url);
+    var method = (opts && opts.method) || 'GET';
+    if (url.indexOf('mock://AnimeSeason/') === 0) return seasonApi(url.slice(19), method, opts);
+    if (url.indexOf('mock://Items?') === 0) {
+      var ids = new URL(url.replace('mock://', 'http://x/')).searchParams.get('ids').split(',');
+      return json({ Items: ids.map(function (i) { return ITEMS[i]; }).filter(Boolean) });
+    }
+    if (url === 'mock://Watchlist' && method === 'GET') return json(LIST);
+    if (url === 'mock://Watchlist/Anime' && method === 'GET') return json(ANIME);
+    var mi = /mock:\/\/Watchlist\/Items\/(\w+)/.exec(url);
+    if (mi) {
+      var want = JSON.parse(opts.body).categoryIds;
+      LIST.categories.forEach(function (c) {
+        var has = c.items.some(function (e) { return e.itemId === mi[1]; });
+        if (want.indexOf(c.id) !== -1 && !has) c.items.push({ itemId: mi[1], addedAt: new Date().toISOString() });
+        if (want.indexOf(c.id) === -1 && has) c.items = c.items.filter(function (e) { return e.itemId !== mi[1]; });
+      });
+      return json(LIST);
+    }
+    if (url === 'mock://Watchlist/Categories' && method === 'POST') {
+      var cat = { id: 'c-' + Date.now(), name: JSON.parse(opts.body).name, items: [] };
+      LIST.categories.push(cat);
+      return json(cat);
+    }
+    return Promise.resolve(new Response(null, { status: 204 }));
+  };
+</script>
+<script>if (MODE === 'details') { document.querySelector('.demoDetailsPage').style.display = 'block'; document.querySelector('.demoDetail').remove(); document.querySelector('.skinHeader').classList.remove('noHomeButtonHeader'); document.getElementById('demoPoster').style.backgroundImage = 'url("' + poster('m1') + '")'; }</script>
+<script>if (P.get('demo') && document.querySelector('[data-demo-id]')) { var rb = document.querySelector('[data-demo-id]'); rb.setAttribute('data-id', rb.getAttribute('data-demo-id')); }</script>
+<script>
+  var MUTATIONS = 0;
+  new MutationObserver(function (list) { MUTATIONS += list.length; }).observe(document.body, { childList: true, subtree: true, attributes: true, characterData: true });
+  var first = P.get('order') === 'season' ? ['season.js', 'watchlist.js'] : ['watchlist.js', 'season.js'];
+  if (P.get('alone')) first = ['season.js'];
+  first.forEach(function (f) { document.write('<script src="' + f + '"><\/script>'); });
+</script>
+<script>
+  // ---- Drive the UI for the screenshot ----
+  var STEPS = [];
+  var $ = function (q) { return document.querySelector(q); };
+  function shown() { return Array.from(document.querySelectorAll('#indexPage > .tabContent')).filter(function (t) { return getComputedStyle(t).display !== 'none'; }).map(function (t) { return t.id || (/\b(as|wl)TabContent/.exec(t.className) || [])[1]; }).join('+'); }
+  function go(kind) {
+    var modern = !!P.get('modern');
+    if (kind === 'as' || kind === 'wl') { $(modern ? '#modernBar .' + kind + 'NavLink' : '.' + kind + 'TabButton').click(); return; }
+    // Native tab, as Jellyfin does it
+    var index = kind === 'home' ? '0' : '1';
+    if (modern) location.hash = '#/home' + (index === '0' ? '' : '?tab=1');
+    var tabs = $('.emby-tabs');
+    if (tabs) {
+      tabs.querySelectorAll('.emby-tab-button').forEach(function (b) { b.classList.toggle('emby-tab-button-active', b.getAttribute('data-index') === index && !/TabButton/.test(b.className)); });
+      tabs.dispatchEvent(new CustomEvent('beforetabchange', { detail: { selectedTabIndex: +index } }));
+    }
+    $('#homeTab').classList.toggle('is-active', index === '0');
+    $('#favoritesTab').classList.toggle('is-active', index === '1');
+  }
+  function back() {
+    // Return from a details page: the tab bar is rendered anew with Home selected
+    window.dispatchEvent(new PopStateEvent('popstate'));
+    $('.emby-tabs-slider').innerHTML = '<button type="button" class="emby-tab-button emby-button emby-tab-button-active" data-index="0"><div class="emby-button-foreground">Home</div></button><button type="button" class="emby-tab-button emby-button" data-index="1"><div class="emby-button-foreground">Favorites</div></button>';
+    $('#homeTab').classList.add('is-active');
+  }
+  var PLANS = {
+    season: ['as'],
+    info: ['as', function () { $('.asPoster').click(); }],
+    dialog: ['as', function () { $('[data-as-id="4"] .asButton').click(); }],
+    request: ['as', function () { $('[data-as-id="4"] .asButton').click(); }, function () { $('.asDialog .asPrimary').click(); }],
+    monitored: ['as', function () { $('[data-as-id="3"] .asButton').click(); }],
+    link: ['as', function () { $('[data-as-id="6"] .asButton').click(); }, function () { $('.asDialog .asList .asRow').click(); }, function () { $('.asDialog .asLink .asPlain').click(); }],
+    movie: ['as', function () { $('[data-as-id="5"] .asButton').click(); }],
+    search: ['as', function () { $('[data-as-id="6"] .asButton').click(); }, function () { $('.asDialog form button').click(); }],
+    finish: ['as', function () { $('.asFinish').click(); }],
+    filter: ['as', function () { $('.asMissing').click(); }],
+    both: ['as', 'wl', 'as', 'home', 'as', 'fav', 'wl', 'as'],
+    alone: ['as', 'home', 'as', 'fav', 'as'],
+    backas: ['wl', 'as', back],
+    backwl: ['as', 'wl', back],
+    backhome: ['as', 'home', back]
+  };
+  var plan = PLANS[MODE] || [];
+  plan.forEach(function (step, i) {
+    setTimeout(function () { try { typeof step === 'function' ? step() : go(step); } catch (e) { STEPS.push('ERR ' + e.message); } }, 600 + i * 400);
+    setTimeout(function () { STEPS.push((typeof step === 'function' ? 'fn' : step) + '>' + shown()); }, 950 + i * 400);
+  });
+  var end = 1100 + plan.length * 400;
+  setTimeout(function () { MUTATIONS = 0; }, end);
+  setTimeout(function () {
+    var count = function (q) { return document.querySelectorAll(q).length; };
+    var dialog = $('.asDialog[open]');
+    document.title = 'RESULT ' + JSON.stringify({
+      steps: STEPS, mutations: MUTATIONS, xss: !!window.XSS,
+      tabs: Array.from(document.querySelectorAll('.emby-tab-button')).map(function (b) { return b.textContent.trim() + (b.classList.contains('emby-tab-button-active') ? '*' : ''); }),
+      links: Array.from(document.querySelectorAll('#modernBar a')).map(function (a) { return a.textContent.trim() + (/NavLink-active/.test(a.className) ? '*' : ''); }),
+      contents: [count('.asTabContent'), count('.wlTabContent')],
+      buttons: Array.from(document.querySelectorAll('.asCard')).map(function (c) { var b = c.querySelector('.asButton'); return b.textContent + (b.disabled ? ' (off)' : ''); }),
+      notes: Array.from(document.querySelectorAll('.asNote')).map(function (n) { return n.textContent; }),
+      dialog: dialog && dialog.textContent.replace(/\s+/g, ' ').slice(0, 420), toast: Array.from(document.querySelectorAll('.asToast')).map(function (n) { return n.textContent; }), posts: POSTS
+    });
+  }, end + 1000);
+</script>
+</body>
+</html>

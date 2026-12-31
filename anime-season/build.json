@@ -1,0 +1,10 @@
+{
+  "name": "Anime Season",
+  "guid": "6b0c2f7e-3f0f-4d53-9a55-1c7f4e2b8d10",
+  "owner": "Maomao63",
+  "category": "General",
+  "targetAbi": "12.4.0.0",
+  "overview": "The anime season on your home screen: see what you have and request the rest",
+  "description": "Adds a tab with the current and the next anime season from AniList. It shows what is in your library or already monitored in Sonarr and Radarr, and requests the rest: series straight in Sonarr with TheTVDB's seasons, films through Seerr. Optionally it collects finished anime in a category of the Watchlist plugin. Requires the File Transformation plugin.",
+  "changelog": "First public release. Series can be requested straight in Sonarr, with the seasons and episodes of TheTVDB; administrators choose the quality profile, root folder and who may do it. Titles TMDB does not list yet can be requested, sequels switch on the right season, and cards show how many episodes Sonarr has. The plugin now speaks English and German."
+}

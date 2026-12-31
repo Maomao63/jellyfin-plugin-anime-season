@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <!-- Runs on any newer .NET runtime too -->
+    <RollForward>Major</RollForward>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="xunit.v3" Version="4.0.4" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Core has no Jellyfin or ASP.NET types, so the tests need neither. -->
+    <Compile Include="../../src/Jellyfin.Plugin.AnimeSeason/Core/**/*.cs" LinkBase="Core" />
+  </ItemGroup>
+
+</Project>

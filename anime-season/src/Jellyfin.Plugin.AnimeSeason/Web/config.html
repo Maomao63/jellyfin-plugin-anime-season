@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <title>Anime Season</title>
+</head>
+<body>
+<div id="AnimeSeasonConfigPage" data-role="page" class="page type-interior pluginConfigurationPage" data-require="emby-input,emby-button,emby-checkbox,emby-select">
+    <div data-role="content">
+        <div class="content-primary">
+            <h1 data-t>Anime Season</h1>
+            <form id="asConfigForm" autocomplete="off">
+                <div class="checkboxContainer">
+                    <label><input is="emby-checkbox" type="checkbox" id="asTabEnabled"><span data-t>Show the "Anime Season" tab</span></label>
+                </div>
+
+                <h2 data-t>Sonarr and Radarr</h2>
+                <p class="fieldDescription" data-t>They show what is already monitored. Sonarr can also take the requests for series, see below. Radarr is only read.</p>
+                <div class="inputContainer">
+                    <input is="emby-input" type="url" id="asSonarrUrl" label="Address of Sonarr" placeholder="http://server:8989">
+                </div>
+                <div class="inputContainer">
+                    <input is="emby-input" type="password" id="asSonarrKey" label="API key of Sonarr" autocomplete="new-password">
+                    <div class="fieldDescription" id="asSonarrKeyState"></div>
+                </div>
+                <label id="asSonarrClearRow"><input type="checkbox" id="asSonarrClear"> <span data-t>Delete the saved key</span></label>
+                <div class="inputContainer">
+                    <input is="emby-input" type="url" id="asRadarrUrl" label="Address of Radarr" placeholder="http://server:7878">
+                </div>
+                <div class="inputContainer">
+                    <input is="emby-input" type="password" id="asRadarrKey" label="API key of Radarr" autocomplete="new-password">
+                    <div class="fieldDescription" id="asRadarrKeyState"></div>
+                </div>
+                <label id="asRadarrClearRow"><input type="checkbox" id="asRadarrClear"> <span data-t>Delete the saved key</span></label>
+
+                <h2 data-t>Request series in Sonarr</h2>
+                <div class="checkboxContainer">
+                    <label><input is="emby-checkbox" type="checkbox" id="asDirect"><span data-t>Request series in Sonarr</span></label>
+                </div>
+                <p class="fieldDescription" data-t>Series go straight to Sonarr, with the seasons and episodes of TheTVDB. Only administrators and the users chosen here can do this, without any approval. Everyone else keeps requesting series in Seerr.</p>
+                <div class="selectContainer">
+                    <select is="emby-select" id="asProfile" label="Quality profile for new series"></select>
+                </div>
+                <div class="selectContainer">
+                    <select is="emby-select" id="asFolder" label="Root folder for new series"></select>
+                </div>
+                <div class="fieldDescription" id="asOptionState"></div>
+                <div class="checkboxContainer">
+                    <label><input is="emby-checkbox" type="checkbox" id="asDirectSearch"><span data-t>Search for the episodes at once</span></label>
+                </div>
+                <h3 data-t>Who else may request in Sonarr?</h3>
+                <p class="fieldDescription" data-t>Administrators always can.</p>
+                <div id="asDirectUsers"></div>
+
+                <h2>Seerr</h2>
+                <p class="fieldDescription" data-t>Takes requests for films, and for series of users who may not request in Sonarr. It is only asked when somebody requests a title, always with that person's Seerr account.</p>
+                <div class="inputContainer">
+                    <input is="emby-input" type="url" id="asSeerrUrl" label="Address" placeholder="http://server:5055">
+                </div>
+                <div class="inputContainer">
+                    <input is="emby-input" type="password" id="asSeerrKey" label="API key" autocomplete="new-password">
+                    <div class="fieldDescription" id="asSeerrKeyState"></div>
+                </div>
+                <label id="asSeerrClearRow"><input type="checkbox" id="asSeerrClear"> <span data-t>Delete the saved key</span></label>
+                <div class="selectContainer">
+                    <select is="emby-select" id="asSonarrTarget" label="Target for series"></select>
+                </div>
+                <div class="selectContainer">
+                    <select is="emby-select" id="asRadarrTarget" label="Target for films"></select>
+                </div>
+                <div class="fieldDescription" id="asTargetState"></div>
+
+                <h2>Season-Finish</h2>
+                <p class="fieldDescription" data-t>Adds finished anime to the watchlist every six hours, for example under "Fall 2026-Finish". Needs Sonarr and the Watchlist plugin 1.7.0 or newer.</p>
+                <div class="checkboxContainer">
+                    <label><input is="emby-checkbox" type="checkbox" id="asFinishEnabled"><span data-t>Switch Season-Finish on</span></label>
+                </div>
+                <h3 data-t>Who gets the category?</h3>
+                <div id="asUsers"></div>
+
+                <p id="asConfigMessage" role="status"></p>
+                <button is="emby-button" type="submit" class="raised button-submit block" id="asSave"><span data-t>Save</span></button>
+            </form>
+        </div>
+    </div>
+    <script>
+    (function () {
+        'use strict';
+        var page = document.querySelector('#AnimeSeasonConfigPage');
+        var stored = null;
+        var texts = { t: function (text) { return text; }, tr: function (text) { return text; } }; // until texts.js is here
+        function $(id) { return page.querySelector('#' + id); }
+        function t() { return texts.t.apply(null, arguments); }
+
+        // The tab may be off, then nothing has loaded the translations yet
+        function loadTexts() {
+            if (window.AnimeSeasonTexts) return Promise.resolve();
+            return new Promise(function (done) {
+                var script = document.createElement('script');
+                script.src = ApiClient.getUrl('AnimeSeason/texts.js');
+                script.onload = script.onerror = function () { done(); };
+                document.head.appendChild(script);
+            });
+        }
+
+        function translate() {
+            texts = window.AnimeSeasonTexts || texts;
+            page.querySelectorAll('[data-t]').forEach(function (node) {
+                node.dataset.t = node.dataset.t || node.textContent;
+                node.textContent = t(node.dataset.t);
+            });
+            page.querySelectorAll('[label]').forEach(function (field) {
+                field.dataset.label = field.dataset.label || field.getAttribute('label');
+                var text = t(field.dataset.label);
+                field.setAttribute('label', text);
+                // Jellyfin has already turned the attribute into an element
+                var shown = page.querySelector('label[for="' + field.id + '"]');
+                if (shown) shown.textContent = text;
+            });
+        }
+
+        function call(method, path, body) {
+            var options = { method: method, headers: { Authorization: 'MediaBrowser Token="' + ApiClient.accessToken() + '"' } };
+            if (body) {
+                options.headers['Content-Type'] = 'application/json';
+                options.body = JSON.stringify(body);
+            }
+            return fetch(ApiClient.getUrl(path), options).then(function (res) {
+                return res.json().catch(function () { return null; }).then(function (answer) {
+                    if (!res.ok) throw new Error(answer && answer.message ? texts.tr(answer.message) : t('The server answered with error {0}.', res.status));
+                    return answer;
+                });
+            });
+        }
+
+        function say(text) { $('asConfigMessage').textContent = text; }
+
+        /** Fills a list and keeps the stored choice, also when it is not offered right now. */
+        function fill(select, options, chosen, suggested) {
+            select.textContent = '';
+            var known = options.some(function (o) { return o.value === chosen; });
+            [{ value: '', text: t('Please choose') }].concat(options, chosen && !known ? { value: chosen, text: t('Saved: {0}', chosen) } : []).forEach(function (o) {
+                var node = document.createElement('option');
+                node.value = o.value;
+                node.textContent = o.text;
+                select.appendChild(node);
+            });
+            select.value = chosen || suggested || '';
+            return !chosen && !!suggested;
+        }
+
+        function text(value) { return value === null || value === undefined ? '' : String(value); }
+
+        // Suggests what has "anime" in its name, or the only choice there is
+        function suggest(options) {
+            var hit = options.filter(function (o) { return /anime/i.test(o.text); })[0] || (options.length === 1 && options[0]);
+            return hit ? hit.value : '';
+        }
+
+        /** Loads choices from another service; without address and key there are none yet. */
+        function loadChoices(ready, state, first, path, loading, show) {
+            show(null);
+            if (!ready) {
+                $(state).textContent = t(first);
+                return Promise.resolve();
+            }
+            $(state).textContent = t(loading);
+            return call('GET', 'AnimeSeason/' + path).then(function (answer) {
+                $(state).textContent = show(answer) ? t('Suggested by name. It applies once you save.') : '';
+            }).catch(function (err) { $(state).textContent = err.message; });
+        }
+
+        function named(list) { return (list || []).map(function (x) { return { value: String(x.id), text: x.name }; }); }
+
+        function loadTargets() {
+            return loadChoices(stored.seerrUrl && stored.seerrKeySet, 'asTargetState', 'Save the address and key first; the targets from Seerr appear then.', 'Targets', 'Loading from Seerr …', function (answer) {
+                var series = named(answer && answer.sonarr), films = named(answer && answer.radarr);
+                var a = fill($('asSonarrTarget'), series, text(stored.sonarrServerId), suggest(series));
+                var b = fill($('asRadarrTarget'), films, text(stored.radarrServerId), suggest(films));
+                return a || b;
+            });
+        }
+
+        function loadOptions() {
+            return loadChoices(stored.sonarrUrl && stored.sonarrKeySet, 'asOptionState', 'Save the address and key first; the choices from Sonarr appear then.', 'Sonarr/Options', 'Loading from Sonarr …', function (answer) {
+                var profiles = named(answer && answer.profiles);
+                var folders = ((answer && answer.folders) || []).map(function (f) { return { value: f, text: f }; });
+                var a = fill($('asProfile'), profiles, text(stored.sonarrProfileId), suggest(profiles));
+                var b = fill($('asFolder'), folders, stored.sonarrRootFolder, suggest(folders));
+                return a || b;
+            });
+        }
+
+        function show(settings) {
+            stored = settings;
+            $('asTabEnabled').checked = settings.tabEnabled;
+            $('asFinishEnabled').checked = settings.finishEnabled;
+            $('asDirect').checked = settings.seriesThroughSonarr;
+            $('asDirectSearch').checked = settings.sonarrSearch;
+            [['Seerr', 'seerr'], ['Sonarr', 'sonarr'], ['Radarr', 'radarr']].forEach(function (s) {
+                var set = settings[s[1] + 'KeySet'];
+                $('as' + s[0] + 'Url').value = settings[s[1] + 'Url'];
+                $('as' + s[0] + 'Key').value = '';
+                $('as' + s[0] + 'Clear').checked = false;
+                $('as' + s[0] + 'ClearRow').style.display = set ? '' : 'none';
+                $('as' + s[0] + 'KeyState').textContent = t(set ? 'A key is saved. Leave this empty to keep it.' : 'No key saved yet.');
+            });
+            return Promise.all([loadTargets(), loadOptions()]);
+        }
+
+        function plain(id) { return String(id).replace(/-/g, '').toLowerCase(); }
+
+        function userList(box, users, chosen) {
+            chosen = chosen.map(plain);
+            box.textContent = users.length ? '' : t('No other users.');
+            users.forEach(function (user) {
+                var label = document.createElement('label');
+                var input = document.createElement('input');
+                input.type = 'checkbox';
+                input.value = user.Id;
+                input.checked = chosen.indexOf(plain(user.Id)) !== -1;
+                label.style.display = 'block';
+                label.style.padding = '.3em 0';
+                label.appendChild(input);
+                label.appendChild(document.createTextNode(' ' + user.Name));
+                box.appendChild(label);
+            });
+        }
+
+        function showUsers(users) {
+            var firstTime = !stored.finishEnabled && !stored.sonarrKeySet && !stored.finishUsers.length;
+            userList($('asUsers'), users, firstTime ? [ApiClient.getCurrentUserId()] : stored.finishUsers);
+            userList($('asDirectUsers'), users.filter(function (u) { return !(u.Policy && u.Policy.IsAdministrator); }), stored.sonarrUsers);
+        }
+
+        function number(id) { return $(id).value === '' ? null : Number($(id).value); }
+        function ticked(id) { return Array.from($(id).querySelectorAll('input:checked')).map(function (i) { return i.value; }); }
+
+        // Saving is only possible once everything is loaded, else empty fields would overwrite settings
+        function load() {
+            $('asSave').disabled = true;
+            say('');
+            loadTexts().then(function () {
+                translate();
+                return Promise.all([call('GET', 'AnimeSeason/Settings'), call('GET', 'Users')]);
+            }).then(function (r) {
+                var choices = show(r[0]);
+                showUsers(r[1]);
+                return choices;
+            }).then(function () { $('asSave').disabled = false; }).catch(function (err) { say(err.message); });
+        }
+
+        $('asConfigForm').addEventListener('submit', function (e) {
+            e.preventDefault();
+            if ($('asSave').disabled) return;
+            $('asSave').disabled = true;
+            say(t('Saving …'));
+            call('POST', 'AnimeSeason/Settings', {
+                tabEnabled: $('asTabEnabled').checked,
+                seerrUrl: $('asSeerrUrl').value,
+                seerrKey: $('asSeerrKey').value,
+                clearSeerrKey: $('asSeerrClear').checked,
+                sonarrServerId: number('asSonarrTarget'),
+                radarrServerId: number('asRadarrTarget'),
+                sonarrUrl: $('asSonarrUrl').value,
+                sonarrKey: $('asSonarrKey').value,
+                clearSonarrKey: $('asSonarrClear').checked,
+                radarrUrl: $('asRadarrUrl').value,
+                radarrKey: $('asRadarrKey').value,
+                clearRadarrKey: $('asRadarrClear').checked,
+                seriesThroughSonarr: $('asDirect').checked,
+                sonarrProfileId: number('asProfile'),
+                sonarrRootFolder: $('asFolder').value,
+                sonarrSearch: $('asDirectSearch').checked,
+                sonarrUsers: ticked('asDirectUsers'),
+                finishEnabled: $('asFinishEnabled').checked,
+                finishUsers: ticked('asUsers')
+            }).then(function (settings) {
+                say(t('Saved.') + (settings.seriesThroughSonarr && (!settings.sonarrProfileId || !settings.sonarrRootFolder) ? ' ' + t('Requests in Sonarr start once a profile and a folder are saved.') : ''));
+                return show(settings);
+            }).catch(function (err) { say(err.message); }).then(function () { $('asSave').disabled = false; });
+        });
+
+        page.addEventListener('pageshow', load);
+    })();
+    </script>
+</div>
+</body>
+</html>

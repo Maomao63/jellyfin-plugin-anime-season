@@ -1,0 +1,11 @@
+bin/
+obj/
+dist/
+build-tmp/
+*.user
+.vs/
+.idea/
+**/tools/ui-test/web/
+**/tools/ui-test/out/
+# local notes
+/ARBEITSPROTOKOLL.md

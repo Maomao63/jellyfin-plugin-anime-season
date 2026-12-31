@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1920" height="1080" viewBox="0 0 1920 1080">
+<rect width="1920" height="1080" fill="#14181f"/>
+<g transform="translate(270 270)">
+<rect width="460" height="540" rx="40" fill="#1f3a4a"/><rect width="460" height="130" rx="40" fill="#4aa3c7"/><rect y="80" width="460" height="50" fill="#4aa3c7"/>
+<rect x="100" y="-40" width="36" height="110" rx="18" fill="#e8eef2"/><rect x="324" y="-40" width="36" height="110" rx="18" fill="#e8eef2"/>
+<path d="M175 225 L330 330 L175 435 Z" fill="#f2b84b" stroke="#f2b84b" stroke-width="24" stroke-linejoin="round"/>
+</g>
+<text x="820" y="560" font-family="Noto Sans" font-size="130" font-weight="800" fill="#e8eef2">Anime Season</text>
+<text x="826" y="660" font-family="Noto Sans" font-size="52" font-weight="500" fill="#93a4b1">for Jellyfin</text></svg>

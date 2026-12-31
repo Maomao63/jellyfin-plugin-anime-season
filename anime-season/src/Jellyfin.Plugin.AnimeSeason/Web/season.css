@@ -1,0 +1,468 @@
+/* Anime Season for Jellyfin. Colors come from the theme; surfaces are tinted with the text color,
+   so they fit dark and light themes alike. */
+.asPage,
+.asDialog,
+.asToast {
+    --asText: var(--jf-palette-text-primary, currentColor);
+    --asMuted: color-mix(in srgb, var(--asText) 72%, transparent);
+    --asSurface: color-mix(in srgb, var(--asText) 8%, transparent);
+    --asHover: color-mix(in srgb, var(--asText) 16%, transparent);
+    --asLine: color-mix(in srgb, var(--asText) 16%, transparent);
+    --asPaper: var(--jf-palette-background-paper, #1c1c1e);
+    --asAccent: var(--jf-palette-primary-main, #00a4dc);
+    --asOnAccent: var(--jf-palette-primary-contrastText, #fff);
+    --asRadius: var(--smallRadius, .5em);
+    color: var(--asText);
+    box-sizing: border-box;
+}
+
+.as-light .asDialog,
+.as-light .asToast {
+    --asText: var(--jf-palette-text-primary, #1a1a1a);
+    --asPaper: var(--jf-palette-background-paper, #fff);
+}
+
+.asPage *,
+.asDialog * {
+    box-sizing: border-box;
+}
+
+.asPage {
+    padding: 1em 3.3% 4em;
+}
+
+.asPage [hidden] {
+    display: none !important;
+}
+
+/* Icon in themes that show tab icons */
+.noHomeButtonHeader .emby-tab-button.asTabButton.asWithIcon::before {
+    content: "\e878" !important; /* event */
+}
+
+.asNavLink.asNavLink-active {
+    color: var(--jf-palette-primary-main, #00a4dc) !important;
+}
+
+/* ---- Season, filters ---- */
+.asSeasons,
+.asFilters,
+.asFormats {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .5em;
+}
+
+.asFilters {
+    gap: .7em 1.2em;
+    margin: 1em 0 1.4em;
+}
+
+.asPill,
+.asPlain,
+.asButton {
+    font: inherit;
+    color: inherit;
+    background: var(--asSurface);
+    border: 1px solid var(--asLine);
+    border-radius: var(--asRadius);
+    padding: .5em 1em;
+    cursor: pointer;
+}
+
+.asPill {
+    border-radius: 2em;
+}
+
+.asPill small {
+    margin-left: .5em;
+    color: var(--asMuted);
+}
+
+.asSmall {
+    padding: .3em .9em;
+    font-size: .92em;
+}
+
+.asPill:hover,
+.asPlain:hover,
+.asButton:hover:not(:disabled) {
+    background: var(--asHover);
+}
+
+.asPill[aria-pressed="true"],
+.asPrimary:not(:disabled) {
+    background: var(--asAccent);
+    border-color: var(--asAccent);
+    color: var(--asOnAccent);
+}
+
+.asPill[aria-pressed="true"] small {
+    color: inherit;
+}
+
+.asPrimary:hover:not(:disabled) {
+    background: var(--asAccent);
+    filter: brightness(1.12);
+}
+
+.asButton:disabled {
+    color: var(--asMuted);
+    cursor: default;
+}
+
+.asPage :focus-visible,
+.asDialog :focus-visible {
+    outline: 2px solid var(--asAccent);
+    outline-offset: 2px;
+}
+
+.asFinish {
+    margin-left: auto;
+}
+
+.asInput {
+    font: inherit;
+    color: inherit;
+    background: var(--asSurface);
+    border: 1px solid var(--asLine);
+    border-radius: var(--asRadius);
+    padding: .45em .8em;
+    width: 16em;
+    max-width: 100%;
+}
+
+.asCheck {
+    display: inline-flex;
+    align-items: center;
+    gap: .5em;
+    cursor: pointer;
+}
+
+.asCheck input,
+.asRow input {
+    width: 1.1em;
+    height: 1.1em;
+    margin: 0;
+    accent-color: var(--asAccent);
+}
+
+.asNote {
+    margin: .8em 0 0;
+    padding: .6em .9em;
+    background: color-mix(in srgb, #e0a030 18%, transparent);
+    border-radius: var(--asRadius);
+}
+
+.asEmpty {
+    grid-column: 1 / -1;
+    padding: 2em 0;
+    color: var(--asMuted);
+}
+
+/* ---- Cards ---- */
+.asGrid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+    gap: 1.4em 1em;
+}
+
+.asCard {
+    display: flex;
+    flex-direction: column;
+    gap: .25em;
+    min-width: 0;
+}
+
+.asPoster {
+    position: relative;
+    display: block;
+    width: 100%;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+}
+
+.asImage {
+    display: block;
+    aspect-ratio: 2 / 3;
+    overflow: hidden;
+    background-color: var(--asSurface);
+    border-radius: var(--asRadius);
+}
+
+.asImage img,
+.asThumb img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.asPoster:hover .asImage {
+    filter: brightness(1.12);
+}
+
+.asBadges {
+    position: absolute;
+    inset: .4em .4em auto;
+    display: flex;
+    justify-content: space-between;
+    pointer-events: none;
+}
+
+.asBadges span {
+    padding: .1em .5em;
+    font-size: .78em;
+    color: #fff;
+    background: rgba(0, 0, 0, .72);
+    border-radius: .4em;
+}
+
+.asTitle {
+    margin: .35em 0 0;
+    font-size: 1em;
+    font-weight: 600;
+    line-height: 1.3;
+    min-height: 2.6em;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+    overflow-wrap: anywhere;
+}
+
+.asMeta {
+    margin: 0;
+    font-size: .85em;
+    line-height: 1.35;
+    color: var(--asMuted);
+}
+
+.asCard .asMeta {
+    min-height: 1.35em;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.asCard .asButton {
+    margin-top: .35em;
+    padding: .45em .5em;
+    width: 100%;
+}
+
+/* ---- Dialogs ---- */
+.asDialog {
+    width: min(640px, calc(100vw - 24px));
+    max-height: calc(100vh - 40px);
+    padding: 0;
+    background: var(--asPaper);
+    border: 1px solid var(--asLine);
+    border-radius: var(--largeRadius, .8em);
+    overflow: auto;
+}
+
+.asDialog::backdrop {
+    background: rgba(0, 0, 0, .6);
+}
+
+.asDialogBody {
+    padding: 1.4em 1.4em .4em;
+}
+
+.asDialogBody h2 {
+    margin: 0 0 .5em;
+    font-size: 1.3em;
+    line-height: 1.3;
+    overflow-wrap: anywhere;
+}
+
+.asDialogFoot {
+    position: sticky;
+    bottom: 0;
+    display: flex;
+    justify-content: flex-end;
+    gap: .6em;
+    padding: 1em 1.4em 1.2em;
+    background: var(--asPaper);
+}
+
+.asInfo {
+    display: grid;
+    grid-template-columns: 150px 1fr;
+    gap: 1.2em;
+}
+
+.asInfo dl {
+    margin: 0;
+}
+
+.asInfo dl div {
+    display: grid;
+    grid-template-columns: 6.5em 1fr;
+    gap: .6em;
+    padding: .15em 0;
+}
+
+.asInfo dt {
+    color: var(--asMuted);
+}
+
+.asInfo dd {
+    margin: 0;
+    overflow-wrap: anywhere;
+}
+
+.asLinks {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1em;
+    margin: .8em 0 0;
+}
+
+.asLinks a {
+    color: inherit;
+}
+
+.asDescription {
+    margin: 1.2em 0 0;
+    line-height: 1.55;
+    white-space: pre-line;
+}
+
+.asList {
+    display: flex;
+    flex-direction: column;
+    gap: .4em;
+    margin: 1em 0;
+}
+
+.asRow {
+    display: flex;
+    align-items: center;
+    gap: .8em;
+    width: 100%;
+    padding: .6em .8em;
+    font: inherit;
+    color: inherit;
+    text-align: left;
+    background: var(--asSurface);
+    border: 1px solid var(--asLine);
+    border-radius: var(--asRadius);
+    cursor: pointer;
+}
+
+.asRow:hover {
+    background: var(--asHover);
+}
+
+.asRow:has(input:disabled) {
+    color: var(--asMuted);
+    background: none;
+    cursor: default;
+}
+
+.asRow small {
+    margin-left: auto;
+    color: var(--asMuted);
+    white-space: nowrap;
+}
+
+.asThumb {
+    flex: none;
+    width: 40px;
+    aspect-ratio: 2 / 3;
+    overflow: hidden;
+    background: var(--asSurface);
+    border-radius: .3em;
+}
+
+.asSearch {
+    display: flex;
+    gap: .6em;
+    margin-top: 1em;
+}
+
+.asSearch .asInput {
+    flex: 1;
+    width: auto;
+    min-width: 0;
+}
+
+.asNotes {
+    padding-left: 1.2em;
+    line-height: 1.5;
+}
+
+.asToast {
+    position: fixed;
+    left: 50%;
+    bottom: 1.6em;
+    z-index: 100000;
+    transform: translateX(-50%);
+    max-width: min(90vw, 40em);
+    padding: .8em 1.2em;
+    background: var(--asPaper);
+    border: 1px solid var(--asLine);
+    border-radius: var(--asRadius);
+    box-shadow: 0 .4em 1.4em rgba(0, 0, 0, .4);
+}
+
+.asToast.asBad {
+    border-color: var(--jf-palette-error-main, #dc3c3c);
+}
+
+@media (max-width: 600px) {
+    .asGrid {
+        grid-template-columns: repeat(auto-fill, minmax(118px, 1fr));
+        gap: 1.1em .7em;
+    }
+
+    .asFinish {
+        margin-left: 0;
+    }
+
+    .asInfo {
+        grid-template-columns: 1fr;
+    }
+
+    .asInfo .asImage {
+        width: 130px;
+    }
+}
+
+/* ---- Series in Sonarr ---- */
+.asOverview {
+    max-height: 7.5em;
+    overflow: auto;
+    color: var(--asMuted);
+}
+
+.asLinks .asPlain,
+.asLink .asPlain {
+    padding: .35em .8em;
+}
+
+.asLink {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .6em;
+    margin-top: 1em;
+    padding-top: .8em;
+    border-top: 1px solid var(--asLine);
+}
+
+.asLink p {
+    flex-basis: 100%;
+    margin: 0;
+}
+
+.asLink select option {
+    color: initial;
+}

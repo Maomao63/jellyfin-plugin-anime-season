@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1920" height="1080" viewBox="0 0 1920 1080">
+  <!-- Watchlist for Jellyfin logo: one card with a bookmark -->
+  <defs><clipPath id="c"><rect width="360" height="520" rx="28"/></clipPath></defs><rect width="1920" height="1080" fill="#1e1b18"/>
+<g transform="translate(300 280) rotate(-6 180 260)">
+  <rect x="20" y="22" width="360" height="520" rx="28" fill="#0d0b0a"/>
+  <g clip-path="url(#c)">
+    <rect width="360" height="520" fill="#d1495b"/>
+    <circle cx="300" cy="80" r="150" fill="#8e2c3a" opacity="0.55"/>
+    <rect y="440" width="360" height="80" fill="#8e2c3a"/>
+  </g>
+  <rect width="360" height="520" rx="28" fill="none" stroke="#0d0b0a" stroke-width="7"/>
+  <g transform="translate(95 95)">
+    <path d="M0 0 h170 v300 l-85 -62 l-85 62 z" fill="#0d0b0a" transform="translate(14 14)"/>
+    <path d="M0 0 h170 v300 l-85 -62 l-85 62 z" fill="#edae49" stroke="#0d0b0a" stroke-width="8" stroke-linejoin="round"/>
+    <path d="M45 125 l30 30 l52 -58" fill="none" stroke="#22201c" stroke-width="22" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+</g>
+<text x="790" y="545" font-family="Noto Sans" font-size="158" font-weight="800" fill="#f4ede1" letter-spacing="-3">Watchlist</text><rect x="796" y="590" width="120" height="10" rx="5" fill="#edae49"/><text x="796" y="676" font-family="Noto Sans" font-size="52" font-weight="500" fill="#a89f91">for Jellyfin</text></svg>
