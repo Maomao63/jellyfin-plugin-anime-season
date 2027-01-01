@@ -3,6 +3,14 @@
     "guid": "6b0c2f7e-3f0f-4d53-9a55-1c7f4e2b8d10",
     "versions": [
       {
+        "version": "1.0.5.0",
+        "changelog": "A new season that Sonarr will monitor shows the episodes AniList announces, for example \"In Sonarr - 0/12 episodes\", even if TheTVDB lists only the first one or none yet. If TheTVDB does not list the season yet, the dialog says whether Sonarr takes it by itself.",
+        "targetAbi": "12.4.0.0",
+        "sourceUrl": "https://github.com/Maomao63/jellyfin-plugin-anime-season/releases/download/anime-season-v1.0.5.0/anime-season_1.0.5.0.zip",
+        "checksum": "db98d2a713cf2dedc979c5fcc2a0f464",
+        "timestamp": "2027-01-01T07:36:22Z"
+      },
+      {
         "version": "1.0.4.0",
         "changelog": "Tidier covers: every tag has its fixed place. The format is at the top left, the score at the top right. At the bottom, centred, are two lines on every card: whether the series is there, and its state, for example \"In Sonarr - 0/24 episodes\".",
         "targetAbi": "12.4.0.0",
