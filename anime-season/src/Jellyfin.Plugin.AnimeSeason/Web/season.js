@@ -607,6 +607,8 @@
         var open = match.seasons.filter(function (s) { return !s.monitored; });
         var hint = match.special ? specialText(match)
             : !match.seasons.length ? t('TheTVDB lists no season of this series yet. Please try again later.')
+            : match.taken ? t('TheTVDB does not list this season yet. Sonarr monitors new seasons of this series by itself. Nothing to do.')
+            : match.canTake && !open.length ? t('TheTVDB does not seem to list this season yet. Please try again later. If Sonarr should take it by itself, set “Monitor New Seasons” to “All” for this series there.')
             : match.missing && !open.length ? t('TheTVDB does not seem to list this season yet. Please try again later.')
             : !open.length ? ''
             : match.missing ? t('TheTVDB does not seem to list this season yet. Only pick one if you want exactly that.')

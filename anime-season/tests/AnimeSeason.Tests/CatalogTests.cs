@@ -96,6 +96,27 @@ public class CatalogTests
         Assert.Equal("missing", One(TestData.Media(2, "OVA", prequels: 1), [Map(1, 500, 3, 400)], Empty, arr, TestData.Media(1)).State);
     }
 
+    [Theory]
+    [InlineData(1, true, false, "NOT_YET_RELEASED", "requested", 12)] // one episode "TBA" so far
+    [InlineData(1, false, false, "NOT_YET_RELEASED", "missing", 1)]
+    [InlineData(0, false, true, "NOT_YET_RELEASED", "requested", 12)] // not listed, Sonarr adds it by itself
+    [InlineData(0, false, false, "NOT_YET_RELEASED", "missing", 0)]
+    [InlineData(11, true, false, "FINISHED", "requested", 11)] // over: TheTVDB's count is final
+    public void Announced_sequel_shows_what_sonarr_will_do(int listed, bool monitored, bool newSeasons, string status, string state, int total)
+    {
+        // Berserk of Gluttony: AniList knows only the month of season 2, TheTVDB no date
+        var sequel = TestData.Media(2, status: status, prequels: 1) with { StartDate = new FuzzyDate(2027, 4, null) };
+        SonarrSeason first = new(1, 12, 12, true, true);
+        var show = new SonarrSeries(400, "Series", listed > 0 ? [first, new(2, 0, listed, monitored, monitored)] : [first], 2023, true, newSeasons);
+        var arr = ArrSnapshot.Empty with { Series = new Dictionary<int, SonarrSeries> { [400] = show } };
+        var entries = new Dictionary<int, MapEntry> { [1] = Map(1, 500, 1, 400) };
+        var known = new Dictionary<int, Media> { [1] = TestData.Media(1), [2] = sequel };
+
+        var card = Catalog.Build(Fall, [sequel], entries, known, With(TestData.Series(400, 500, (1, 12))), arr, true).Items[0];
+
+        Assert.Equal((state, 0, total), (card.State, card.ArrHave, card.ArrTotal));
+    }
+
     [Fact]
     public void Season_the_user_switched_off_stays_missing()
     {

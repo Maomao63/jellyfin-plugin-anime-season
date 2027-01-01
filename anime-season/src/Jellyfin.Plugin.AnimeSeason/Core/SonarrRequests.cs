@@ -15,7 +15,14 @@ public record SeasonInfo(int Number, int Files, int Total, bool Monitored);
 /// season or 0, Guessed when it was only counted on from the part before. Missing: TheTVDB does not
 /// seem to list the season yet. Special: it is filed under the specials, which are not requested; SpecialEpisodes says which ones, if Sonarr has the series.
 /// </summary>
-public record SeriesMatch(SeriesInfo? Series, IReadOnlyList<SeasonInfo> Seasons, int Season, bool Guessed, bool Missing, bool Special = false, SpecialEpisodes? SpecialEpisodes = null);
+public record SeriesMatch(SeriesInfo? Series, IReadOnlyList<SeasonInfo> Seasons, int Season, bool Guessed, bool Missing, bool Special = false, SpecialEpisodes? SpecialEpisodes = null)
+{
+    /// <summary>Gets a value indicating whether the season is missing, but Sonarr takes it by itself once it is listed.</summary>
+    public bool Taken { get; init; }
+
+    /// <summary>Gets a value indicating whether Sonarr would do so if it monitored new seasons of the series.</summary>
+    public bool CanTake { get; init; }
+}
 
 /// <summary>
 /// Link: only remember which series and season the anime is, without changing Sonarr. Season 0 leads
@@ -90,12 +97,19 @@ public class SonarrRequests
         }
 
         var (season, guessed) = await _matcher.SeasonOfAsync(sonarr, media, series, entries, cancellationToken).ConfigureAwait(false);
+        var missing = season == 0 && (media.Prequels().Count > 0 || SeriesMatcher.OwnSeason(media, series, entries) > 0);
+        var waits = known && missing && series.Monitored && FinishRules.IsSeries(media);
+        var unlisted = Targets.Tvdb(media, entries) is var (id, next) && id == series.TvdbId && next > 0 && series.Season(next) is null;
         return new SeriesMatch(
             Info(series, known),
             series.Seasons.Select(s => new SeasonInfo(s.Number, known ? s.FileCount : 0, known ? s.TotalCount : 0, known && s.Whole)).ToList(),
             season,
             guessed,
-            season == 0 && (media.Prequels().Count > 0 || SeriesMatcher.OwnSeason(media, series, entries) > 0));
+            missing)
+        {
+            Taken = waits && series.TakesNewSeasons && (unlisted || series.Seasons.All(s => s.Whole)),
+            CanTake = waits && !series.TakesNewSeasons,
+        };
     }
 
     public async Task<IReadOnlyList<SeriesInfo>> SearchAsync(string query, CancellationToken cancellationToken)

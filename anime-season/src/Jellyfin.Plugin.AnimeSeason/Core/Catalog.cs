@@ -48,7 +48,7 @@ public record Card(
     /// <summary>Gets the episodes of its season that Sonarr has a file for.</summary>
     public int ArrHave { get; init; }
 
-    /// <summary>Gets all episodes of its season that Sonarr knows; 0 when the season is unknown.</summary>
+    /// <summary>Gets all episodes of its season that Sonarr knows, or AniList's count when TheTVDB still lists fewer; 0 when the season is unknown.</summary>
     public int ArrTotal { get; init; }
 }
 
@@ -235,7 +235,7 @@ public static partial class Catalog
             Unlisted = direct && !special && state == CardState.Missing && IsUnlisted(media, entries, arr),
             InLibrary = media.Format != "MOVIE" && FindSeries(media, entries, library).Series is not null,
             ArrHave = found?.Files ?? season?.FileCount ?? 0,
-            ArrTotal = found?.Total ?? season?.TotalCount ?? 0,
+            ArrTotal = found?.Total ?? ArrTotalOf(media, entries, season, state),
         };
     }
 
@@ -288,6 +288,15 @@ public static partial class Catalog
         => media.Format != "MOVIE" && SonarrSeriesOf(media, entries) is var (tvdbId, number) && number > 0
             ? arr.Series.GetValueOrDefault(tvdbId)?.Season(number)
             : null;
+
+    /// <summary>Before a season is over, TheTVDB often lists only its first episodes, or none.</summary>
+    private static int ArrTotalOf(Media media, IReadOnlyDictionary<int, MapEntry> entries, SonarrSeason? season, string state)
+    {
+        var listed = season?.TotalCount ?? 0;
+        return state == CardState.Requested && media.Status != "FINISHED" && SonarrSeriesOf(media, entries) is { Season: > 0 }
+            ? Math.Max(listed, media.Episodes ?? 0)
+            : listed;
+    }
 
     /// <summary>Where Sonarr or Radarr shows this anime; null when it is not there.</summary>
     private static ArrLink? LinkOf(Media media, IReadOnlyDictionary<int, MapEntry> entries, ArrSnapshot arr)

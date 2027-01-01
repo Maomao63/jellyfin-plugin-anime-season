@@ -34,6 +34,8 @@
         'TheTVDB lists no season of this series yet. Please try again later.': 'TheTVDB führt noch keine Staffel dieser Serie. Bitte später noch einmal versuchen.',
         'TheTVDB does not seem to list this season yet. Please try again later.': 'TheTVDB scheint diese Staffel noch nicht zu führen. Bitte später noch einmal versuchen.',
         'TheTVDB does not seem to list this season yet. Only pick one if you want exactly that.': 'TheTVDB scheint diese Staffel noch nicht zu führen. Nur eine wählen, wenn du genau diese willst.',
+        'TheTVDB does not list this season yet. Sonarr monitors new seasons of this series by itself. Nothing to do.': 'TheTVDB führt diese Staffel noch nicht. Sonarr überwacht neue Staffeln dieser Serie von selbst. Es ist nichts zu tun.',
+        'TheTVDB does not seem to list this season yet. Please try again later. If Sonarr should take it by itself, set “Monitor New Seasons” to “All” for this series there.': 'TheTVDB scheint diese Staffel noch nicht zu führen. Bitte später noch einmal versuchen. Soll Sonarr sie von selbst übernehmen, dort bei dieser Serie „Neue Staffeln überwachen“ auf „Alle“ stellen.',
         'It is not known which season this is. Please pick the right one.': 'Welche Staffel das ist, ist unbekannt. Bitte die passende wählen.',
         'This series is already in Sonarr. Only the picked season is switched on.': 'Diese Serie ist schon in Sonarr. Nur die gewählte Staffel wird eingeschaltet.',
         'Already monitored in Sonarr: {0} of {1} episodes are there. Nothing to do.': 'Wird in Sonarr schon überwacht: {0} von {1} Folgen sind da. Es ist nichts zu tun.',

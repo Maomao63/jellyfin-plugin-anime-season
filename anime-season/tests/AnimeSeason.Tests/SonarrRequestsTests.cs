@@ -190,6 +190,21 @@ public sealed class SonarrRequestsTests : IDisposable
         Assert.Equal((400, 2, false, true), (match.Series!.TvdbId, match.Season, match.Guessed, match.Seasons[1].Monitored));
     }
 
+    [Theory]
+    [InlineData("TV", "all", true, false)]
+    [InlineData("TV", "none", false, true)]
+    [InlineData("OVA", "all", false, false)] // ends up among the specials
+    public async Task Tells_whether_sonarr_takes_an_unlisted_season(string format, string newItems, bool taken, bool canTake)
+    {
+        _anime = """{"id":5,"format":"TV","title":{"english":"Later"},"startDate":{"year":2027,"month":1},"relations":{"edges":[{"relationType":"PREQUEL","node":{"id":1,"type":"ANIME","format":"TV"}}]}}""".Replace("\"format\":\"TV\",\"title\"", $"\"format\":\"{format}\",\"title\"", StringComparison.Ordinal);
+        _http.On("GET /Fribb/anime-lists/master/anime-list-full.json", """[{"anilist_id":1,"tvdb_id":400,"season":{"tvdb":2}}]""");
+        InSonarr(Series.Replace("\"qualityProfileId\"", $"\"monitorNewItems\":\"{newItems}\",\"qualityProfileId\"", StringComparison.Ordinal));
+
+        var match = await _requests.MatchAsync(5, 0, Ct);
+
+        Assert.Equal((400, 0, true, taken, canTake), (match.Series!.TvdbId, match.Season, match.Missing, match.Taken, match.CanTake));
+    }
+
     [Fact]
     public async Task Season_that_is_not_listed_yet_is_not_guessed()
     {
