@@ -3,6 +3,14 @@
     "guid": "6b0c2f7e-3f0f-4d53-9a55-1c7f4e2b8d10",
     "versions": [
       {
+        "version": "1.1.0.0",
+        "changelog": "The tab also shows the last season. Queue: a title TheTVDB does not list yet can be reserved; the plugin looks every hour and requests it in Sonarr once it is listed and certain. Faster: the tab shows the last known state at once and reads Sonarr, Radarr and AniList behind it. Calmer: unchanged cards are not redrawn, and short failures of a service no longer change the cards.",
+        "targetAbi": "12.4.0.0",
+        "sourceUrl": "https://github.com/Maomao63/jellyfin-plugin-anime-season/releases/download/anime-season-v1.1.0.0/anime-season_1.1.0.0.zip",
+        "checksum": "1e68f29ecaea11303ce2e05d10c9cafe",
+        "timestamp": "2027-01-01T09:17:20Z"
+      },
+      {
         "version": "1.0.6.0",
         "changelog": "Every request in Sonarr also sets \"Monitor New Seasons\" to \"All\" for the series, so the next season is monitored by itself. Only the seasons you tick are downloaded now. A sequel TheTVDB does not list yet can be requested if Sonarr has the series: Sonarr then takes the season once it is listed.",
         "targetAbi": "12.4.0.0",
@@ -60,7 +68,7 @@
       }
     ],
     "name": "Anime Season",
-    "description": "Adds a tab with the current and the next anime season from AniList. It shows what is in your library or already monitored in Sonarr and Radarr, and requests the rest: series straight in Sonarr with TheTVDB's seasons, films through Seerr. Optionally it collects finished anime in a category of the Watchlist plugin. Requires the File Transformation plugin.",
+    "description": "Adds a tab with the last, the current and the next anime season from AniList. It shows what is in your library or already monitored in Sonarr and Radarr, and requests the rest: series straight in Sonarr with TheTVDB's seasons, films through Seerr. Optionally it collects finished anime in a category of the Watchlist plugin. Requires the File Transformation plugin.",
     "overview": "The anime season on your home screen: see what you have and request the rest",
     "owner": "Maomao63",
     "category": "General",
