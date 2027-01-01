@@ -10,7 +10,27 @@ public record Call(string Method, string Path, string Query, Dictionary<string, 
 /// <summary>Answers by "METHOD /path" and records every call.</summary>
 public sealed class FakeHttp : HttpMessageHandler
 {
-    private readonly Dictionary<string, Func<Call, HttpResponseMessage>> _routes = new();
+    private readonly System.Collections.Concurrent.ConcurrentDictionary<string, Func<Call, HttpResponseMessage>> _routes = new();
+
+    /// <summary>Waits until so many calls were made in the background, and makes sure there are no more.</summary>
+    public async Task Reaches(int calls)
+    {
+        for (var i = 0; i < 400 && Count() < calls; i++)
+        {
+            await Task.Delay(5);
+        }
+
+        await Task.Delay(30);
+        Xunit.Assert.Equal(calls, Count());
+    }
+
+    private int Count()
+    {
+        lock (Calls)
+        {
+            return Calls.Count;
+        }
+    }
 
     public List<Call> Calls { get; } = new();
 

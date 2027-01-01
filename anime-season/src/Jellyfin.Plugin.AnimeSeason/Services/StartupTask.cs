@@ -14,10 +14,16 @@ public class StartupTask : IScheduledTask, IConfigurableScheduledTask
     private const string TransformationId = "a3c1d0de-52c7-4b7e-8b52-0f3b6f1f7c21";
 
     private readonly ILogger<StartupTask> _logger;
+    private readonly AniListClient _aniList;
+    private readonly MappingStore _mapping;
+    private readonly ArrStatus _arr;
 
-    public StartupTask(SettingsStore settings, ILogger<StartupTask> logger)
+    public StartupTask(SettingsStore settings, AniListClient aniList, MappingStore mapping, ArrStatus arr, ILogger<StartupTask> logger)
     {
         _logger = logger;
+        _aniList = aniList;
+        _mapping = mapping;
+        _arr = arr;
         TransformationPatches.Settings = settings;
 
     }
@@ -36,8 +42,28 @@ public class StartupTask : IScheduledTask, IConfigurableScheduledTask
 
     public bool IsLogged => false;
 
+    /// <summary>Reads ahead what the tab needs, so the first visitor after a restart does not wait.</summary>
+    private async Task ReadAheadAsync()
+    {
+        try
+        {
+            var others = Task.WhenAll(_mapping.EntriesAsync(CancellationToken.None), _arr.LoadAsync(CancellationToken.None));
+            foreach (var (_, season) in Season.OfPage(DateTime.Now))
+            {
+                await _aniList.SeasonAsync(season, CancellationToken.None).ConfigureAwait(false);
+            }
+
+            await others.ConfigureAwait(false);
+        }
+        catch (ServiceException ex)
+        {
+            _logger.LogInformation("Anime Season: not read ahead: {Message}", ex.Message);
+        }
+    }
+
     public Task ExecuteAsync(IProgress<double> progress, CancellationToken cancellationToken)
     {
+        _ = Task.Run(ReadAheadAsync, CancellationToken.None);
         var assembly = AssemblyLoadContext.All
             .SelectMany(context => context.Assemblies)
             .FirstOrDefault(a => a.FullName?.Contains(".FileTransformation", StringComparison.Ordinal) ?? false);

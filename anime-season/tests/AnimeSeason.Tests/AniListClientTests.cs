@@ -76,8 +76,12 @@ public class AniListClientTests
         Assert.Single(_http.Calls);
 
         _time.Now += TimeSpan.FromMinutes(181);
-        await Client.SeasonAsync(Fall, Ct);
-        Assert.Equal(2, _http.Calls.Count);
+        Assert.Single(await Client.SeasonAsync(Fall, Ct)); // the old answer, at once
+        await _http.Reaches(2);
+
+        _time.Now += TimeSpan.FromDays(8);
+        _http.On("POST /", Page("""{"id":1},{"id":2}"""));
+        Assert.Equal(2, (await Client.SeasonAsync(Fall, Ct)).Count); // too old to be shown
     }
 
     [Fact]
@@ -89,8 +93,9 @@ public class AniListClientTests
         _time.Now += TimeSpan.FromHours(4);
 
         Assert.Single(await Client.SeasonAsync(Fall, Ct));
+        await _http.Reaches(2);
         Assert.Single(await Client.SeasonAsync(Fall, Ct));
-        Assert.Equal(2, _http.Calls.Count); // no second attempt within two minutes
+        await _http.Reaches(2); // no second attempt within two minutes
     }
 
     [Fact]

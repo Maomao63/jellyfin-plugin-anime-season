@@ -32,7 +32,8 @@ public class MappingStore
     private readonly HttpClient _http;
     private readonly TimeProvider _time;
     private readonly SemaphoreSlim _gate = new(1, 1);
-    private IReadOnlyDictionary<int, MapEntry>? _entries;
+    private volatile IReadOnlyDictionary<int, MapEntry>? _entries;
+    private Task _behind = Task.CompletedTask; // a refresh in the background
     private DateTimeOffset _nextAttempt = DateTimeOffset.MinValue;
 
     public MappingStore(HttpClient http, TimeProvider time)
@@ -41,7 +42,23 @@ public class MappingStore
         _time = time;
     }
 
-    public async Task<IReadOnlyDictionary<int, MapEntry>> EntriesAsync(CancellationToken cancellationToken)
+    public Task<IReadOnlyDictionary<int, MapEntry>> EntriesAsync(CancellationToken cancellationToken)
+    {
+        // The list changes little from day to day, so nobody has to wait for the new one
+        if (_entries is not { } last)
+        {
+            return RefreshAsync(cancellationToken);
+        }
+
+        if (_time.GetUtcNow() >= _nextAttempt && _behind.IsCompleted)
+        {
+            _behind = Task.Run(() => RefreshAsync(CancellationToken.None), CancellationToken.None);
+        }
+
+        return Task.FromResult(last);
+    }
+
+    private async Task<IReadOnlyDictionary<int, MapEntry>> RefreshAsync(CancellationToken cancellationToken)
     {
         await _gate.WaitAsync(cancellationToken).ConfigureAwait(false);
         try

@@ -39,6 +39,9 @@ public record Card(
     /// <summary>Gets a value indicating whether the series is known, but TheTVDB does not list this season yet.</summary>
     public bool Unlisted { get; init; }
 
+    /// <summary>Gets the title's state in the queue, one of the <see cref="QueueState"/> values, or null.</summary>
+    public string? Queue { get; init; }
+
     /// <summary>Gets a value indicating whether it is one of the specials of its series, which are not requested.</summary>
     public bool Special { get; init; }
 

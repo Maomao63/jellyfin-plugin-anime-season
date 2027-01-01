@@ -1,8 +1,11 @@
 using System.Net;
+using Jellyfin.Data;
+using Jellyfin.Database.Implementations.Enums;
 using Jellyfin.Plugin.AnimeSeason.Adapters;
 using Jellyfin.Plugin.AnimeSeason.Core;
 using MediaBrowser.Controller;
 using MediaBrowser.Controller.Configuration;
+using MediaBrowser.Controller.Library;
 using MediaBrowser.Controller.Plugins;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -27,6 +30,7 @@ public class PluginServiceRegistrator : IPluginServiceRegistrator
         serviceCollection.AddSingleton(_ => new SettingsStore(DataFolder()));
         serviceCollection.AddSingleton(_ => new FinishStateStore(DataFolder()));
         serviceCollection.AddSingleton(_ => new PickStore(DataFolder()));
+        serviceCollection.AddSingleton(_ => new QueueStore(DataFolder()));
         serviceCollection.AddSingleton(_ => new AniListClient(http, TimeProvider.System));
         serviceCollection.AddSingleton(_ => new MappingStore(http, TimeProvider.System));
         serviceCollection.AddSingleton(_ => new SonarrClient(http));
@@ -60,7 +64,8 @@ public class PluginServiceRegistrator : IPluginServiceRegistrator
                 () => settings.Current.Seerr is not null,
                 TimeProvider.System,
                 s.GetRequiredService<PickStore>(),
-                s.GetRequiredService<AutoMatches>());
+                s.GetRequiredService<AutoMatches>(),
+                queue: s.GetRequiredService<QueueStore>());
         });
         serviceCollection.AddSingleton(s =>
         {
@@ -81,6 +86,16 @@ public class PluginServiceRegistrator : IPluginServiceRegistrator
                 s.GetRequiredService<PickStore>(),
                 () => settings.Current.Direct,
                 TimeProvider.System);
+        });
+        serviceCollection.AddSingleton(s =>
+        {
+            var settings = s.GetRequiredService<SettingsStore>();
+            var users = s.GetRequiredService<IUserManager>();
+            return new SonarrQueue(
+                s.GetRequiredService<QueueStore>(),
+                s.GetRequiredService<SonarrRequests>(),
+                TimeProvider.System,
+                id => users.GetUserById(id) is { } user && settings.Current.MayRequestInSonarr(id, user.HasPermission(PermissionKind.IsAdministrator)));
         });
         serviceCollection.AddSingleton(s =>
         {

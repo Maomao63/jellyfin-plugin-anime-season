@@ -56,6 +56,6 @@ public partial class TranslationTests
     private static partial Regex Labels();
 
     // Fixed texts only; those with a changing part are patterns in texts.js
-    [GeneratedRegex(@"(?:ServiceException\(|RequestOutcome\((?:true|false), |=> |warnings\.Add\(|message = |\? )""([A-Z][^""{]+[.)])""")]
+    [GeneratedRegex(@"(?:ServiceException\(|RequestOutcome\((?:true|false), |QueueResult\(QueueState\.\w+, |: new RequestOutcome\(false, |=> |warnings\.Add\(|message = |\? )""([A-Z][^""{]+[.)])""")]
     private static partial Regex Messages();
 }

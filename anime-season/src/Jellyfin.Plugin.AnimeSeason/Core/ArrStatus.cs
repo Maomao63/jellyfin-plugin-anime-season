@@ -14,10 +14,17 @@ public record ArrSnapshot(IReadOnlyDictionary<int, SonarrSeries> Series, IReadOn
     /// <summary>Gets what Sonarr holds of the anime that are specials, by AniList id.</summary>
     public IReadOnlyDictionary<int, SpecialEpisodes> Specials { get; init; } = new Dictionary<int, SpecialEpisodes>();
 
+    /// <summary>Gets a value indicating whether a newer snapshot is on its way.</summary>
+    public bool Updating { get; init; }
+
     public static ArrSnapshot Empty { get; } = new(new Dictionary<int, SonarrSeries>(), [], []);
 }
 
-/// <summary>Reads Sonarr and Radarr for the tab, at most every ten seconds: the open tab asks every 15.</summary>
+/// <summary>
+/// Reads Sonarr and Radarr for the tab, at most every ten seconds: the open tab asks every 15. A
+/// large library takes Sonarr a second or more, so the tab gets the last snapshot at once while a
+/// new one is read in the background.
+/// </summary>
 public class ArrStatus
 {
     private static readonly TimeSpan s_cacheTime = TimeSpan.FromSeconds(10);
@@ -28,10 +35,12 @@ public class ArrStatus
     private readonly RadarrClient _radarr;
     private readonly Func<ArrSettings> _settings;
     private readonly TimeProvider _time;
-    private readonly SemaphoreSlim _gate = new(1, 1);
+    private readonly Lock _lock = new();
     private readonly ConcurrentDictionary<int, CachedEpisodes> _episodes = new(); // by Sonarr's series id
     private volatile Cached? _cached;
-    private volatile int _forgotten; // counts calls of Forget, so a read that began before is not kept
+    private Cached? _last; // the last snapshot, also after Forget
+    private Reading? _reading;
+    private int _forgotten; // counts calls of Forget, so a read that began before is not kept
 
     public ArrStatus(SonarrClient sonarr, RadarrClient radarr, Func<ArrSettings> settings, TimeProvider time)
     {
@@ -43,29 +52,51 @@ public class ArrStatus
 
     public async Task<ArrSnapshot> LoadAsync(CancellationToken cancellationToken)
     {
-        await _gate.WaitAsync(cancellationToken).ConfigureAwait(false);
-        try
+        var s = _settings();
+        Cached? cached;
+        Reading reading;
+        lock (_lock)
         {
-            var s = _settings();
-            if (_cached is { } cached && cached.Settings == s && _time.GetUtcNow() - cached.Fetched < (cached.Failed ? s_afterError : s_cacheTime))
+            cached = _cached is { } c && c.Settings == s ? c : null;
+            if (cached is not null && _time.GetUtcNow() - cached.Fetched < (cached.Failed ? s_afterError : s_cacheTime))
             {
                 return cached.Snapshot;
             }
 
-            var before = _forgotten;
-            var warnings = new List<string>();
-            var failed = false;
-            void Fail() => failed = true;
-            var series = ReadAsync("Sonarr", "series", s.SonarrUrl, s.SonarrKey, _sonarr.SeriesAsync, ArrSnapshot.Empty.Series, warnings, Fail, cancellationToken);
-            var films = ReadAsync("Radarr", "films", s.RadarrUrl, s.RadarrKey, _radarr.MoviesAsync, ArrSnapshot.Empty.Films, warnings, Fail, cancellationToken);
-            var snapshot = new ArrSnapshot(await series.ConfigureAwait(false), await films.ConfigureAwait(false), warnings);
-            _cached = before == _forgotten ? new Cached(s, snapshot, _time.GetUtcNow(), failed) : null;
-            return snapshot;
+            if (_reading is null || _reading.Task.IsCompleted || _reading.Settings != s || _reading.Before != _forgotten)
+            {
+                var before = _forgotten;
+                // Goes on when the page is closed, so the next one finds the result
+                _reading = new Reading(s, before, Task.Run(() => ReadAllAsync(s, before), CancellationToken.None));
+            }
+
+            reading = _reading;
         }
-        finally
+
+        return cached is not null
+            ? cached.Snapshot with { Updating = true }
+            : await reading.Task.WaitAsync(cancellationToken).ConfigureAwait(false);
+    }
+
+    private async Task<ArrSnapshot> ReadAllAsync(ArrSettings s, int before)
+    {
+        var began = _time.GetUtcNow();
+        var old = _last is { } last && last.Settings == s ? last.Snapshot : ArrSnapshot.Empty;
+        var warnings = new List<string>();
+        var failed = false;
+        void Fail() => failed = true;
+        var series = ReadAsync("Sonarr", "series", s.SonarrUrl, s.SonarrKey, _sonarr.SeriesAsync, old.Series, old.Series.Count > 0, warnings, Fail, CancellationToken.None);
+        var films = ReadAsync("Radarr", "films", s.RadarrUrl, s.RadarrKey, _radarr.MoviesAsync, old.Films, old.Films.Count > 0, warnings, Fail, CancellationToken.None);
+        var snapshot = new ArrSnapshot(await series.ConfigureAwait(false), await films.ConfigureAwait(false), warnings);
+        lock (_lock)
         {
-            _gate.Release();
+            if (before == _forgotten)
+            {
+                _cached = _last = new Cached(s, snapshot, began, failed);
+            }
         }
+
+        return snapshot;
     }
 
     /// <summary>
@@ -99,8 +130,12 @@ public class ArrStatus
     /// <summary>Makes the next <see cref="LoadAsync"/> ask again.</summary>
     public void Forget()
     {
-        Interlocked.Increment(ref _forgotten);
-        _cached = null;
+        lock (_lock)
+        {
+            _forgotten++;
+            _cached = null;
+        }
+
         _episodes.Clear();
     }
 
@@ -112,11 +147,11 @@ public class ArrStatus
             return cached.Episodes;
         }
 
-        var before = _forgotten;
+        var before = Volatile.Read(ref _forgotten);
         try
         {
             var episodes = await _sonarr.EpisodesAsync(new SonarrConnection(s.SonarrUrl, s.SonarrKey), series.Id, cancellationToken).ConfigureAwait(false);
-            if (before == _forgotten)
+            if (before == Volatile.Read(ref _forgotten))
             {
                 _episodes[series.Id] = new CachedEpisodes(s, series.Mark, episodes, _time.GetUtcNow());
             }
@@ -136,6 +171,7 @@ public class ArrStatus
         string key,
         Func<string, string, CancellationToken, Task<T>> read,
         T fallback,
+        bool known, // the fallback is what the service said last
         List<string> warnings,
         Action fail,
         CancellationToken cancellationToken)
@@ -151,6 +187,10 @@ public class ArrStatus
             {
                 problem = ex.Message;
                 fail();
+                if (known)
+                {
+                    return fallback; // a short break must not turn every card back to "Request"
+                }
             }
         }
 
@@ -161,6 +201,8 @@ public class ArrStatus
 
         return fallback;
     }
+
+    private sealed record Reading(ArrSettings Settings, int Before, Task<ArrSnapshot> Task);
 
     private sealed record Cached(ArrSettings Settings, ArrSnapshot Snapshot, DateTimeOffset Fetched, bool Failed);
 

@@ -62,16 +62,16 @@ public sealed class SonarrRequestsTests : IDisposable
     }
 
     [Theory]
-    [InlineData("SPRING", true)] // AniList does not answer for another season
-    [InlineData("", true)]
-    public async Task Title_of_the_last_season_can_be_requested(string broken, bool ok)
+    [InlineData("SPRING")] // AniList does not answer for another season
+    [InlineData("")]
+    public async Task Title_of_the_last_season_can_be_requested(string broken)
     {
         _time.Now = new DateTimeOffset(2027, 4, 2, 12, 0, 0, TimeSpan.Zero);
         _http.On("POST /", c => broken.Length > 0 && c.Body.Contains(broken)
             ? FakeHttp.Json("{}", HttpStatusCode.InternalServerError)
             : FakeHttp.Json("""{"data":{"Page":{"pageInfo":{"hasNextPage":false},"media":[""" + (c.Body.Contains("\"WINTER\"") ? _anime : string.Empty) + "]}}}"));
 
-        Assert.Equal(ok, (await Submit(1)).Ok);
+        Assert.True((await Submit(1)).Ok);
     }
 
     private Task<RequestOutcome> Submit(params int[] seasons) => _requests.SubmitAsync(new DirectInput(5, 400, seasons, false));
@@ -364,5 +364,134 @@ public sealed class SonarrRequestsTests : IDisposable
 
         Assert.Equal(["PUT /api/v3/series/9", "PUT /api/v3/episode/monitor", "POST /api/v3/command"], Changes.Select(c => c.Route));
         Assert.Equal("""{"episodeIds":[31],"monitored":true}""", Changes[1].Body);
+    }
+
+    // ---------- Queue ----------
+
+    private SonarrQueue Queue() => new(new QueueStore(_folder), _requests, _time);
+
+    [Fact]
+    public async Task Queue_requests_once_the_tvdb_lists_it()
+    {
+        _http.On("GET /api/v3/series/lookup", "[]");
+        var queue = Queue();
+
+        Assert.Equal(new RequestOutcome(true, "In the queue."), await queue.AddAsync(5, 0, Guid.Empty, "Me"));
+        Assert.Empty((await queue.CheckAsync(0, Ct))!);
+        var entry = Assert.Single(queue.Current.Entries);
+        Assert.Equal((QueueState.Waiting, "Wound and Bandage", "2027-01-05"), (entry.State, entry.Title, entry.Start));
+        Assert.NotNull(entry.Checked);
+        Assert.Empty(Changes);
+
+        // Another start of Jellyfin, and its season has left the page
+        _time.Now = new DateTimeOffset(2027, 8, 1, 12, 0, 0, TimeSpan.Zero);
+        _http.On("GET /api/v3/series/lookup", Lookup);
+        _http.On("POST /", c => FakeHttp.Json("""{"data":{"Page":{"pageInfo":{"hasNextPage":false},"media":[""" + (c.Body.Contains("\"ids\"") ? _anime : string.Empty) + "]}}}"));
+        queue = Queue();
+        Assert.Equal(["Wound and Bandage"], (await queue.CheckAsync(0, Ct))!);
+        Assert.Empty((await queue.CheckAsync(0, Ct))!);
+
+        Assert.Equal("/api/v3/series", Assert.Single(Changes).Path);
+        Assert.Empty(queue.Current.Entries);
+        Assert.Equal(5, Assert.Single(queue.Current.Done).AniListId);
+    }
+
+    [Fact]
+    public async Task Queue_does_not_guess_a_season()
+    {
+        _anime = """{"id":5,"format":"TV","title":{"english":"Something New 2"},"startDate":{"year":2027,"month":1,"day":5},"relations":{"edges":[{"relationType":"PREQUEL","node":{"id":1,"type":"ANIME","format":"TV"}}]}}""";
+        _http.On("GET /Fribb/anime-lists/master/anime-list-full.json", """[{"anilist_id":1,"tvdb_id":400,"season":{"tvdb":1}}]""");
+        _http.On("GET /api/v3/series/lookup", Lookup.Replace("\"seasonNumber\":1,\"monitored\"", "\"seasonNumber\":2,\"monitored\""));
+        var queue = Queue();
+
+        await queue.AddAsync(5, 0, Guid.Empty, "Me");
+
+        Assert.Equal(QueueState.Unsure, Assert.Single(queue.Current.Entries).State);
+        Assert.Empty(Changes);
+    }
+
+    [Theory]
+    [InlineData("", "unsure")] // no date yet
+    [InlineData("2027-01-20", "done")]
+    [InlineData("2026-11-05", "unsure")] // another season
+    public async Task Queue_trusts_a_guess_only_if_the_episodes_allow_it(string aired, string state)
+    {
+        _anime = """{"id":5,"format":"TV","title":{"english":"Something New 2"},"startDate":{"year":2027,"month":1},"relations":{"edges":[{"relationType":"PREQUEL","node":{"id":1,"type":"ANIME","format":"TV"}}]}}""";
+        _http.On("GET /Fribb/anime-lists/master/anime-list-full.json", """[{"anilist_id":1,"tvdb_id":400,"season":{"tvdb":1}}]""");
+        // Season 1 on, season 2 off
+        InSonarr(Series.Replace("\"seasonNumber\":1,\"monitored\":false", "\"seasonNumber\":1,\"monitored\":true").Replace("\"seasonNumber\":2,\"monitored\":true", "\"seasonNumber\":2,\"monitored\":false"));
+        _http.On("GET /api/v3/episode", """[{"id":1,"seasonNumber":2,"episodeNumber":1,"airDate":"AIRED"}]""".Replace("AIRED", aired));
+        var queue = Queue();
+
+        await queue.AddAsync(5, 0, Guid.Empty, "Me");
+
+        Assert.Equal(state, queue.Current.Entries.FirstOrDefault()?.State ?? "done");
+        Assert.Equal(state == "done", Changes.Count > 0);
+    }
+
+    [Fact]
+    public async Task Queue_keeps_what_fails_and_is_guarded()
+    {
+        _http.On("GET /api/v3/series", "", HttpStatusCode.BadGateway);
+        var (me, other) = (Guid.NewGuid(), Guid.NewGuid());
+        var queue = Queue();
+
+        await queue.AddAsync(5, 0, me, "Me");
+        var entry = Assert.Single(queue.Current.Entries);
+        Assert.Equal((QueueState.Failed, null), (entry.State, entry.Checked));
+        Assert.NotEmpty(entry.Note);
+
+        Assert.False(queue.Remove(5, other, false).Ok);
+        Assert.True(queue.Remove(5, me, false).Ok);
+        Assert.Empty(queue.Current.Entries);
+
+        File.WriteAllText(Path.Combine(_folder, "queue.json"), "broken");
+        await Assert.ThrowsAsync<ServiceException>(() => Queue().AddAsync(5, 0, me, "Me"));
+        Assert.Equal("broken", File.ReadAllText(Path.Combine(_folder, "queue.json")));
+    }
+
+    [Fact]
+    public async Task Queue_does_not_take_another_season()
+    {
+        _anime = """{"id":5,"format":"TV","title":{"english":"Something New"},"startDate":{"year":2027,"month":1,"day":5}}""";
+        _http.On("GET /Fribb/anime-lists/master/anime-list-full.json", """[{"anilist_id":5,"tvdb_id":400,"season":{"tvdb":2}}]""");
+        var queue = Queue();
+        await queue.AddAsync(5, 0, Guid.Empty, "Me"); // only season 1 is listed
+        Assert.Equal(QueueState.Waiting, Assert.Single(queue.Current.Entries).State);
+        Assert.Empty(Changes);
+    }
+
+    [Fact]
+    public async Task Queue_leaves_a_turned_down_series()
+    {
+        var queue = Queue();
+        await queue.AddAsync(5, 0, Guid.Empty, "Me", [400]); // would match by its title
+        Assert.Equal(QueueState.Waiting, Assert.Single(queue.Current.Entries).State);
+        Assert.Empty(Changes);
+    }
+
+    [Theory]
+    [InlineData(QueueState.Unsure, false, 0)]
+    [InlineData(QueueState.Waiting, false, 1)]
+    [InlineData(QueueState.Waiting, true, 0)]
+    public void Queue_drops_what_is_settled_by_hand(string state, bool link, int left)
+    {
+        var store = new QueueStore(_folder);
+        store.Change(q => q with { Entries = [new QueueEntry(5, 0, "X", "", "", Guid.Empty, "", _time.Now, null, state, "")] });
+
+        new SonarrQueue(store, _requests, _time).Settle(new DirectInput(5, 400, [1], link));
+
+        Assert.Equal(left, store.Current.Entries.Count);
+    }
+
+    [Fact]
+    public async Task Queue_asks_whether_the_user_still_may()
+    {
+        var queue = new SonarrQueue(new QueueStore(_folder), _requests, _time, _ => false);
+
+        await queue.AddAsync(5, 0, Guid.NewGuid(), "Me");
+
+        Assert.Equal(QueueState.Failed, Assert.Single(queue.Current.Entries).State);
+        Assert.Empty(Changes);
     }
 }

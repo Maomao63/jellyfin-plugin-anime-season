@@ -35,6 +35,8 @@
         loadedAt: 0,
         loading: null,
         error: null,
+        updating: false,
+        queueOpen: false,
         season: 'current', // or 'last', 'next'
         format: 'all',
         text: '',
@@ -94,14 +96,26 @@
             options.headers['Content-Type'] = 'application/json';
             options.body = JSON.stringify(body);
         }
-        return fetch(client().getUrl('AnimeSeason/' + path), options).then(function (res) {
-            return res.json().catch(function () { return null; }).then(function (answer) {
-                if (!res.ok) throw new Error(answer && answer.message ? tr(answer.message) : t('The server answered with error {0}.', res.status));
-                return answer;
+        return attempt(0);
+
+        // Reading is tried again when the answer fails on the way, e.g. while Jellyfin starts; a change never is
+        function attempt(n) {
+            function again() {
+                return new Promise(function (done) { setTimeout(done, 700 * (n + 1)); }).then(function () { return attempt(n + 1); });
+            }
+            var may = method === 'GET' && n < 2;
+            return fetch(client().getUrl('AnimeSeason/' + path), options).then(function (res) {
+                if (may && [502, 503, 504].indexOf(res.status) !== -1) return again();
+                return res.json().catch(function () { return null; }).then(function (answer) {
+                    if (res.status === 401) throw new Error(t('Your sign-in has run out. Please sign in to Jellyfin again.'));
+                    if (!res.ok) throw new Error(answer && answer.message ? tr(answer.message) : t('The server answered with error {0}.', res.status));
+                    return answer;
+                });
+            }, function () {
+                if (may) return again();
+                throw new Error(t('Jellyfin cannot be reached.'));
             });
-        }, function () {
-            throw new Error(t('Jellyfin cannot be reached.'));
-        });
+        }
     }
 
     function toast(text, bad) {
@@ -140,15 +154,24 @@
         if (!force && state.data && Date.now() - state.loadedAt < MAX_AGE) return Promise.resolve();
         var userId = state.userId;
         var changed = false;
-        state.loading = api('GET', 'Seasons').then(function (data) {
+        // A request changes the cards here first, so then the whole answer is needed
+        var version = state.data && !Object.keys(state.sent).length ? state.data.version : '';
+        state.loading = api('GET', 'Seasons' + (version ? '?version=' + encodeURIComponent(version) : '')).then(function (data) {
             if (userId !== state.userId) return; // another user signed in meanwhile
-            keepSent(data);
-            changed = !!state.error || JSON.stringify(data) !== JSON.stringify(state.data);
-            state.data = data;
+            changed = !!state.error;
+            state.updating = !!data.updating;
             state.loadedAt = Date.now();
             state.error = null;
+            misses = 0;
+            if (data.unchanged) return;
+            keepSent(data);
+            changed = true;
+            state.data = data;
         }).catch(function (err) {
             if (userId !== state.userId) return;
+            state.updating = false;
+            // One miss goes unnoticed while there is something to show
+            if (state.data && ++misses < 3) return;
             changed = state.error !== err.message;
             state.error = err.message;
         }).then(function () {
@@ -161,10 +184,14 @@
 
     // The tab follows Sonarr and the library by itself; sooner while titles are still being matched
     var rounds = 0;
+    var quick = 0;
+    var misses = 0;
     var again = null;
     function askAgain() {
         clearTimeout(again);
-        if (state.data) again = setTimeout(refresh, state.data.resolving && rounds < 60 ? 3000 : REFRESH);
+        // updating: the server is reading Sonarr again, so its answer is a moment old
+        quick = state.updating ? quick + 1 : 0;
+        if (state.data) again = setTimeout(refresh, state.updating && quick < 4 ? 1500 : state.data.resolving && rounds < 60 ? 3000 : REFRESH);
     }
 
     function refresh() {
@@ -199,11 +226,12 @@
         if (!content) return;
         var page = content.querySelector('.asPage');
         if (!page) {
-            page = el('div', { class: 'asPage' }, el('div', { class: 'asTop' }), el('div', { class: 'asFilters' }), el('div', { class: 'asGrid' }));
+            page = el('div', { class: 'asPage' }, el('div', { class: 'asQueueBox' }), el('div', { class: 'asTop' }), el('div', { class: 'asFilters' }), el('div', { class: 'asGrid' }));
             content.appendChild(page);
             buildFilters(page.querySelector('.asFilters'));
         }
         renderTop(page.querySelector('.asTop'));
+        renderQueue(page.querySelector('.asQueueBox'));
         page.querySelector('.asFilters').hidden = !state.data;
         renderGrid(page.querySelector('.asGrid'));
     }
@@ -265,9 +293,21 @@
         bar.appendChild(el('label', { class: 'asCheck' }, missing, t('only missing')));
     }
 
+    // Cards that did not change stay as they are, so nothing flickers
+    var cards = {};
+    function cardOf(item) {
+        var key = JSON.stringify([item, state.busy[item.aniListId], state.data.seriesVia, state.data.seerr, state.data.canRequestFilms, queueEntry(item), lang()]);
+        var old = cards[item.aniListId];
+        return old && old.key === key ? old : { key: key, node: cardFor(item) };
+    }
+
     function renderGrid(grid) {
-        grid.textContent = '';
         if (!state.data) {
+            grid.textContent = '';
+            if (!state.error) {
+                for (var i = 0; i < 14; i++) grid.appendChild(el('div', { class: 'asSkeleton', 'aria-hidden': 'true' }));
+                return;
+            }
             grid.appendChild(state.error
                 ? el('div', { class: 'asEmpty' }, el('p', { text: state.error }), el('button', { type: 'button', class: 'asPlain', text: t('Try again'), onclick: function () { state.error = null; load(true); render(); } }))
                 : el('p', { class: 'asEmpty', text: t('Loading the season …') }));
@@ -275,7 +315,11 @@
         }
         var season = shownSeason();
         var items = season.items.filter(matches);
-        items.forEach(function (item) { grid.appendChild(cardFor(item)); });
+        var next = {};
+        var nodes = items.map(function (item) { return (next[item.aniListId] = cardOf(item)).node; });
+        cards = next;
+        Array.prototype.slice.call(grid.children).forEach(function (old) { if (nodes.indexOf(old) === -1) old.remove(); });
+        nodes.forEach(function (node, at) { if (grid.children[at] !== node) grid.insertBefore(node, grid.children[at] || null); });
         if (!items.length) grid.appendChild(el('p', { class: 'asEmpty', text: t(season.items.length ? 'No title matches this filter.' : 'AniList lists no titles for this season yet.') }));
     }
 
@@ -311,6 +355,7 @@
         var film = isFilm(item);
         var there = item.inLibrary || item.state === 'present' || item.arrHave > 0;
         var state = item.state === 'present' || item.state === 'requested' ? ['asInfoBadge', stateText(item)]
+            : item.queue ? ['asQueued', t('In the queue'), queueNote(queueEntry(item))]
             : item.checking ? ['', t('Checking …')]
             : item.special ? ['asInfoBadge', stateText(item)]
             : item.unlisted ? ['asWarn', t('Not listed')]
@@ -321,7 +366,7 @@
                 item.score > 0 && el('span', { class: 'asTag', text: item.score + '%' })),
             el('span', { class: 'asTagsBottom' },
                 el('span', { class: 'asTag ' + (there ? 'asOk' : 'asOff'), text: t(film ? (there ? 'Film there' : 'Film not there') : there ? 'Series there' : 'Series not there') }),
-                el('span', { class: 'asTag ' + state[0], text: state[1] }))
+                el('span', { class: 'asTag ' + state[0], title: state[2], text: state[1] }))
         ];
     }
 
@@ -342,6 +387,9 @@
     function buttonFor(item) {
         var text, locked = true;
         var direct = item.direct && state.data.seriesVia === 'sonarr';
+        if (item.queue && direct && !state.busy[item.aniListId]) {
+            return el('button', { type: 'button', class: 'asButton asQueuedButton', title: queueNote(queueEntry(item)), text: t('In the queue'), onclick: function () { openQueued(item); } });
+        }
         if (state.busy[item.aniListId]) {
             text = state.busy[item.aniListId];
         } else if (item.state === 'present') {
@@ -352,14 +400,14 @@
             locked = !direct;
         } else {
             text = item.special ? stateText(item)
-                : t(item.checking ? 'Checking …' : item.unlisted ? 'Not listed yet' : item.state === 'unmapped' ? 'Search & request' : 'Request');
+                : t(item.checking ? 'Checking …' : item.unlisted ? (direct ? 'Reserve' : 'Not listed yet') : item.state === 'unmapped' ? 'Search & request' : 'Request');
             locked = item.checking || (item.direct ? !direct : !(isFilm(item) ? state.data.canRequestFilms : item.target ? state.data.seriesVia === 'seerr' : state.data.seerr === 'ok' && (state.data.canRequestFilms || state.data.seriesVia === 'seerr')));
         }
         return el('button', {
             type: 'button',
             class: 'asButton' + ((item.state === 'missing' || item.state === 'unmapped') && !item.checking && !item.unlisted && !item.special ? ' asPrimary' : ''),
             disabled: locked,
-            title: item.special && direct ? t('TheTVDB lists this under the specials of its series. Click for details.') : item.unlisted && !item.checking && direct ? t('TheTVDB does not seem to list this yet. Click to look yourself.') : null,
+            title: item.special && direct ? t('TheTVDB lists this under the specials of its series. Click for details.') : item.unlisted && !item.checking && direct ? t('TheTVDB does not seem to list this yet. Click to reserve it or to look yourself.') : null,
             text: text,
             onclick: function () {
                 if (item.direct) openSonarr(item);
@@ -540,7 +588,7 @@
     }
 
     /** Lets the user pick an entry; find promises one button per hit. */
-    function searchDialog(item, title, find) {
+    function searchDialog(item, title, find, queue) {
         var d = openDialog(title);
         var input = el('input', { type: 'search', class: 'asInput', 'aria-label': t('Title') });
         input.value = item.title;
@@ -550,6 +598,10 @@
         d.body.appendChild(el('p', { class: 'asMeta', text: item.title + (item.titleRomaji ? ' · ' + item.titleRomaji : '') }));
         d.body.appendChild(el('form', { class: 'asSearch', onsubmit: function (e) { e.preventDefault(); search(); } }, input, el('button', { type: 'submit', class: 'asButton', text: t('Search') })));
         d.body.appendChild(results);
+        if (queue) {
+            d.body.appendChild(el('p', { class: 'asNote', text: t('Not on TheTVDB yet? Put it in the queue instead.') }));
+            d.foot.appendChild(queueButton(d, item, 0));
+        }
 
         function search() {
             var turn = ++latest;
@@ -595,7 +647,7 @@
                         el('small', { text: hit.inSonarr ? t('In Sonarr') : '' }));
                 });
             });
-        });
+        }, !item.queue && item.state !== 'present' && item.state !== 'requested');
     }
 
     function withYear(series) {
@@ -611,7 +663,10 @@
 
         var own = match.seasons.filter(function (s) { return s.number === match.season; })[0];
         var open = match.seasons.filter(function (s) { return !s.monitored; });
+        // Nothing to request yet, so the title can wait in the queue
+        var reserve = !match.special && !match.taken && !match.canTake && !item.queue && item.state !== 'present' && item.state !== 'requested' && (match.missing || !match.seasons.length);
         var hint = match.special ? specialText(match)
+            : reserve && !open.length ? t('TheTVDB does not list this title yet. Put it in the queue: the plugin then looks every hour and requests it in Sonarr as soon as it is listed.')
             : !match.seasons.length ? t('TheTVDB lists no season of this series yet. Please try again later.')
             : match.taken ? t('TheTVDB does not list this season yet. Sonarr monitors new seasons of this series by itself. Nothing to do.')
             : match.canTake && !open.length ? t('TheTVDB does not list this season yet. Request it all the same: Sonarr then monitors new seasons of this series and takes it once it is listed.')
@@ -645,8 +700,12 @@
         })));
         d.body.appendChild(el('p', { class: 'asLinks' },
             safeUrl(series.url) && el('a', { href: series.url, target: '_blank', rel: 'noopener noreferrer', text: t('Open in Sonarr') }),
-            el('button', { type: 'button', class: 'asPlain', text: t('Wrong series? Search'), onclick: function () { searchSonarr(item); } })));
+            el('button', { type: 'button', class: 'asPlain', text: t('Wrong series? Search'), onclick: function () { turnDown(item, series.tvdbId); searchSonarr(item); } })));
         if (match.special ? picked : series.inSonarr && match.seasons.length && (picked || !own)) d.body.appendChild(linkRow(d, item, match));
+        if (reserve) {
+            if (open.length) d.body.appendChild(el('p', { class: 'asNote', text: t('TheTVDB does not list this title yet. Put it in the queue: the plugin then looks every hour and requests it in Sonarr as soon as it is listed.') }));
+            d.foot.appendChild(queueButton(d, item, picked ? series.tvdbId : 0));
+        }
         if (!open.length && !later) return;
         ok.addEventListener('click', function () {
             var numbers = chosen();
@@ -655,6 +714,107 @@
         });
         d.foot.appendChild(ok);
         update();
+    }
+
+    // ---------- Queue: titles waiting for TheTVDB ----------
+
+    function queueEntry(item) {
+        var queue = state.data.queue;
+        return queue ? queue.entries.filter(function (e) { return e.aniListId === item.aniListId; })[0] : undefined;
+    }
+
+    function queueNote(entry) {
+        return entry && entry.note ? tr(entry.note) : t('Not on TheTVDB yet. Waiting for the entry there.');
+    }
+
+    function ago(date) {
+        var minutes = Math.max(0, Math.round((Date.now() - new Date(date)) / 60000));
+        var words = new Intl.RelativeTimeFormat(lang(), { numeric: 'auto' });
+        return minutes < 60 ? words.format(-minutes, 'minute') : minutes < 48 * 60 ? words.format(-Math.round(minutes / 60), 'hour') : words.format(-Math.round(minutes / 1440), 'day');
+    }
+
+    function queueTimes(entry) {
+        return [entry.start && t('starts {0}', dateText(entry.start)), t('since {0}', dateText(entry.added.slice(0, 10))), entry.by,
+            entry.checked ? t('last checked {0}', ago(entry.checked)) : t('not checked yet')].filter(Boolean).join(' · ');
+    }
+
+    // Series the user has turned down for a title; the queue must not take them
+    var turnedDown = {};
+    function turnDown(item, tvdbId) {
+        turnedDown[item.aniListId] = (turnedDown[item.aniListId] || []).filter(function (id) { return id !== tvdbId; }).concat(tvdbId);
+    }
+
+    function queueButton(d, item, tvdbId) {
+        return el('button', { type: 'button', class: 'asButton asQueuedButton', text: t('Put in the queue'), onclick: function () {
+            d.dialog.close();
+            send(item, { action: 'add', aniListId: item.aniListId, tvdbId: tvdbId, not: (turnedDown[item.aniListId] || []).filter(function (id) { return id !== tvdbId; }) }, 'Queue');
+        } });
+    }
+
+    function removeButton(entry, close) {
+        return el('button', { type: 'button', class: 'asPlain' + (close ? '' : ' asSmall'), 'aria-label': t('Take out') + ': ' + entry.title, text: t('Take out'), onclick: function (e) {
+            e.currentTarget.disabled = true;
+            if (close) close();
+            send({ aniListId: entry.aniListId, title: entry.title }, { action: 'remove', aniListId: entry.aniListId }, 'Queue');
+        } });
+    }
+
+    function checkQueue(button, aniListId) {
+        button.disabled = true;
+        button.textContent = t('Checking now …');
+        api('POST', 'Queue', { action: 'check', aniListId: aniListId || 0 }).then(function (outcome) {
+            toast(tr(outcome.message), !outcome.ok);
+            return load(true);
+        }).catch(function (err) {
+            toast(err.message, true);
+        }).then(function () {
+            button.disabled = false;
+            button.textContent = t('Check now');
+        });
+    }
+
+    function openQueued(item) {
+        var entry = queueEntry(item);
+        if (!entry) return;
+        var d = openDialog(t('In the queue'));
+        function close() { d.dialog.close(); }
+        d.body.appendChild(el('h2', { text: item.title }));
+        d.body.appendChild(el('p', { class: 'asNote', text: queueNote(entry) }));
+        d.body.appendChild(el('p', { text: t('The plugin looks every hour. As soon as TheTVDB lists the title for certain, it is requested in Sonarr by itself.') }));
+        d.body.appendChild(el('p', { class: 'asMeta', text: queueTimes(entry) }));
+        d.body.appendChild(el('p', { class: 'asLinks' }, el('button', { type: 'button', class: 'asPlain', text: t('Look yourself'), onclick: function () { openSonarr(item, entry.tvdbId); } })));
+        if (entry.canRemove) d.foot.appendChild(removeButton(entry, close));
+        var check = el('button', { type: 'button', class: 'asButton asQueuedButton', text: t('Check now'), onclick: function () { close(); checkQueue(check, item.aniListId); } });
+        d.foot.appendChild(check);
+    }
+
+    var queueShown = '';
+    function renderQueue(box) {
+        var queue = state.data && state.data.queue;
+        box.hidden = !queue || !queue.entries.length && !queue.done.length;
+        var key = JSON.stringify([queue, lang(), Math.floor(Date.now() / 60000)]); // the times say "5 minutes ago"
+        if (box.hidden || key === queueShown && box.firstChild) return;
+        queueShown = key;
+        var needy = queue.entries.filter(function (e) { return e.state === 'unsure' || e.state === 'special'; }).length;
+        var items = [].concat.apply([], state.data.seasons.map(function (s) { return s.items; }));
+        var check = el('button', { type: 'button', class: 'asPlain asSmall', text: t('Check now'), onclick: function () { checkQueue(check); } });
+        var details = el('details', { class: 'asQueue', open: state.queueOpen, ontoggle: function () { state.queueOpen = details.open; } },
+            el('summary', {}, el('strong', { text: t('Queue') }), el('span', { class: 'asCount', text: String(queue.entries.length) }),
+                el('small', { text: needy ? t('Needs you') + ': ' + needy : t(queue.entries.length ? 'waiting for TheTVDB' : 'Nothing is waiting right now.') })),
+            el('div', { class: 'asQueueList' }, queue.entries.map(function (entry) {
+                var item = items.filter(function (i) { return i.aniListId === entry.aniListId; })[0];
+                var image = imageUrl(entry.cover);
+                return el('div', { class: 'asQueueRow' },
+                    el('span', { class: 'asQueueImage' }, image && el('img', { src: image, alt: '', loading: 'lazy', referrerpolicy: 'no-referrer' })),
+                    el('div', {}, el('span', { text: entry.title }),
+                        el('small', { class: entry.note ? 'asAlert' : null, text: queueNote(entry) }),
+                        el('small', { text: queueTimes(entry) })),
+                    item && (entry.state === 'unsure' || entry.state === 'special') && el('button', { type: 'button', class: 'asPlain asSmall', text: t('Look yourself'), onclick: function () { openSonarr(item, entry.tvdbId); } }),
+                    entry.canRemove && removeButton(entry));
+            }), el('p', { class: 'asMeta asQueueFoot' }, queue.entries.length > 0 && check,
+                queue.done.length > 0 && el('span', { text: t('Requested lately: {0}', queue.done.map(function (d) { return d.title; }).join(', ')) }))));
+        box.textContent = '';
+        box.appendChild(details);
     }
 
     /** Where a special is in Sonarr and how far; it is not requested here. */

@@ -26,6 +26,7 @@
 ## ✨ Features
 
 - **Season overview:** the last, the current and the next season from AniList, most popular first, with cover, genres, studio, start date and score.
+- **Queue:** titles TheTVDB does not list yet can be reserved. The plugin looks every hour and requests them in Sonarr once their series and season are certain. A list above the seasons shows what is waiting.
 - **Status at a glance:** in your library (with the number of episodes), or already in Sonarr or Radarr, for example *In Sonarr · 2/8*.
 - **Series straight to Sonarr:** with the seasons and episodes of TheTVDB. New anime can be requested even if TMDB does not list them yet.
 - **Films through Seerr**, with your users' own accounts, limits and approvals.
@@ -67,7 +68,7 @@ Use addresses that Jellyfin's server can reach, for example `http://192.0.2.10:8
 | No certain match | You pick the series from Sonarr's search. If Sonarr already monitors it, **Only save the match** links the two without changing Sonarr. |
 | Film | It is requested in Seerr with the user's own account. |
 
-- Nothing happens without a click, and you see the series and its seasons first.
+- Nothing happens without a click. You see the series and its seasons first, except for titles you put in the queue.
 - **Specials** (season 0 on TheTVDB) show their state but are not requested. Switch them on in Sonarr by hand.
 - **Requests in Sonarr need no approval and have no limit.** That is why only administrators and the users you choose can make them. Everyone else requests series in Seerr as usual.
 

@@ -68,12 +68,13 @@ public class MappingTests
 
         _time.Now += TimeSpan.FromHours(25);
         Assert.Equal(2, (await store.EntriesAsync(Ct)).Count);
-        await store.EntriesAsync(Ct);
-        Assert.Equal(2, _http.Calls.Count); // next attempt only after an hour
+        await _http.Reaches(2);
+        Assert.Equal(2, (await store.EntriesAsync(Ct)).Count);
+        await _http.Reaches(2); // next attempt only after an hour
 
         _time.Now += TimeSpan.FromMinutes(61);
         await store.EntriesAsync(Ct);
-        Assert.Equal(3, _http.Calls.Count);
+        await _http.Reaches(3);
     }
 
     [Fact]

@@ -53,6 +53,7 @@ public class AniListClient
         """;
 
     private static readonly TimeSpan s_ttl = TimeSpan.FromHours(3);
+    private static readonly TimeSpan s_staleFor = TimeSpan.FromDays(7); // shown that long while a new answer is fetched
     private static readonly TimeSpan s_pauseAfterFailure = TimeSpan.FromMinutes(2);
     private static readonly TimeSpan s_maxWait = TimeSpan.FromSeconds(60);
     private static readonly TimeSpan s_timeout = TimeSpan.FromSeconds(20);
@@ -60,8 +61,9 @@ public class AniListClient
     private readonly HttpClient _http;
     private readonly TimeProvider _time;
     private readonly SemaphoreSlim _gate = new(1, 1);
-    private readonly Dictionary<Season, (IReadOnlyList<Media> Media, DateTimeOffset Fetched)> _cache = new();
-    private readonly Dictionary<Season, DateTimeOffset> _failed = new();
+    private readonly ConcurrentDictionary<Season, (IReadOnlyList<Media> Media, DateTimeOffset Fetched)> _cache = new();
+    private readonly ConcurrentDictionary<Season, Task> _behind = new(); // refreshes in the background
+    private readonly ConcurrentDictionary<Season, DateTimeOffset> _failed = new();
     private readonly ConcurrentDictionary<int, (Media? Media, DateTimeOffset Fetched)> _prequels = new();
     private long _prequelsFailed; // UTC ticks
 
@@ -72,9 +74,37 @@ public class AniListClient
     }
 
     /// <summary>
-    /// The anime of a season, most popular first. A failed refresh falls back to the last good answer.
+    /// The anime of a season, most popular first. An answer that is out of date is returned at once
+    /// and refreshed in the background. A failed refresh falls back to the last good answer.
     /// </summary>
     public async Task<IReadOnlyList<Media>> SeasonAsync(Season season, CancellationToken cancellationToken)
+    {
+        if (_cache.TryGetValue(season, out var last) && _time.GetUtcNow() - last.Fetched is var age && age < s_staleFor)
+        {
+            if (age >= s_ttl && (!_behind.TryGetValue(season, out var running) || running.IsCompleted))
+            {
+                _behind[season] = Task.Run(
+                    async () =>
+                    {
+                        try
+                        {
+                            await RefreshAsync(season, CancellationToken.None).ConfigureAwait(false);
+                        }
+                        catch (ServiceException)
+                        {
+                            // the last answer stays
+                        }
+                    },
+                    CancellationToken.None);
+            }
+
+            return last.Media;
+        }
+
+        return await RefreshAsync(season, cancellationToken).ConfigureAwait(false);
+    }
+
+    private async Task<IReadOnlyList<Media>> RefreshAsync(Season season, CancellationToken cancellationToken)
     {
         await _gate.WaitAsync(cancellationToken).ConfigureAwait(false);
         try
@@ -95,7 +125,7 @@ public class AniListClient
             {
                 var media = await FetchSeasonAsync(season, cancellationToken).ConfigureAwait(false);
                 _cache[season] = (media, _time.GetUtcNow());
-                _failed.Remove(season);
+                _failed.TryRemove(season, out _);
                 return media;
             }
             catch (ServiceException)

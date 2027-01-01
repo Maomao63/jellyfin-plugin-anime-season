@@ -6,5 +6,5 @@
   "targetAbi": "12.4.0.0",
   "overview": "The anime season on your home screen: see what you have and request the rest",
   "description": "Adds a tab with the last, the current and the next anime season from AniList. It shows what is in your library or already monitored in Sonarr and Radarr, and requests the rest: series straight in Sonarr with TheTVDB's seasons, films through Seerr. Optionally it collects finished anime in a category of the Watchlist plugin. Requires the File Transformation plugin.",
-  "changelog": "The tab also shows the last season, to the left of the current one. Its titles have the same states and can be requested like the others. The tab still opens with the current season."
+  "changelog": "The tab also shows the last season. Queue: a title TheTVDB does not list yet can be reserved; the plugin looks every hour and requests it in Sonarr once it is listed and certain. Faster: the tab shows the last known state at once and reads Sonarr, Radarr and AniList behind it. Calmer: unchanged cards are not redrawn, and short failures of a service no longer change the cards."
 }

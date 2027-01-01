@@ -44,6 +44,140 @@
     color: var(--jf-palette-primary-main, #00a4dc) !important;
 }
 
+/* ---- Queue ---- */
+.asQueueBox {
+    --asViolet: color-mix(in srgb, #a98bff 70%, var(--asText));
+}
+
+.asQueue {
+    background: var(--asSurface);
+    border: 1px solid var(--asLine);
+    border-radius: var(--asRadius);
+    margin-bottom: 1em;
+}
+
+.asQueue summary {
+    display: flex;
+    align-items: center;
+    gap: .7em;
+    padding: .7em 1em;
+    cursor: pointer;
+    list-style: none;
+}
+
+.asQueue summary::-webkit-details-marker {
+    display: none;
+}
+
+.asQueue summary::before {
+    content: "›";
+    font-size: 1.3em;
+    line-height: 1;
+    color: var(--asMuted);
+    transition: transform .15s;
+}
+
+.asQueue[open] summary::before {
+    transform: rotate(90deg);
+}
+
+.asQueue summary small {
+    margin-left: auto;
+    color: var(--asMuted);
+}
+
+.asCount {
+    padding: 0 .7em;
+    border-radius: 2em;
+    color: var(--asViolet);
+    background: color-mix(in srgb, #a98bff 18%, transparent);
+}
+
+.asQueueList {
+    display: flex;
+    flex-direction: column;
+    gap: .5em;
+    padding: 0 1em .8em;
+}
+
+.asQueueRow {
+    display: flex;
+    align-items: center;
+    gap: .8em;
+    padding: .4em .7em .4em .4em;
+    background: var(--asSurface);
+    border-radius: var(--asRadius);
+}
+
+.asQueueRow > div {
+    flex: 1;
+    min-width: 0;
+}
+
+.asQueueRow small {
+    display: block;
+    color: var(--asMuted);
+}
+
+.asQueueRow small.asAlert {
+    color: color-mix(in srgb, #f0b429 75%, var(--asText));
+}
+
+.asQueueImage {
+    flex: none;
+    width: 2.4em;
+    aspect-ratio: 2 / 3;
+    border-radius: .25em;
+    overflow: hidden;
+    background: var(--asSurface);
+}
+
+.asQueueImage img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+}
+
+.asQueueFoot {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .5em 1em;
+    margin: 0;
+}
+
+.asTag.asQueued {
+    color: #cdbcff;
+    border-color: rgba(205, 188, 255, .5);
+}
+
+.asButton.asQueuedButton {
+    border-color: color-mix(in srgb, #a98bff 55%, transparent);
+    background: color-mix(in srgb, #a98bff 16%, transparent);
+}
+
+.asSkeleton {
+    aspect-ratio: 2 / 3.9;
+    border-radius: var(--asRadius);
+    background: var(--asSurface);
+    animation: asPulse 1.4s ease-in-out infinite;
+}
+
+@keyframes asPulse {
+    50% { opacity: .45; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .asSkeleton { animation: none; }
+    .asQueue summary::before { transition: none; }
+}
+
+@media (max-width: 600px) {
+    .asQueueRow { flex-wrap: wrap; }
+    .asQueueRow > div { flex-basis: calc(100% - 4em); }
+}
+
 /* ---- Season, filters ---- */
 .asSeasons,
 .asFilters,

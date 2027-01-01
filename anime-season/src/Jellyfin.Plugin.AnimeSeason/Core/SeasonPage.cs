@@ -6,9 +6,10 @@ namespace Jellyfin.Plugin.AnimeSeason.Core;
 /// Everything the tab shows. Seerr is "ok" or "off" (not set up); it is only asked
 /// when somebody requests something. SeriesVia says where this user requests series: "sonarr",
 /// "seerr" or "" for nowhere. Resolving: some titles are still being matched, so ask again soon.
-/// Nothing can be requested while it is unclear what the user already has.
+/// Nothing can be requested while it is unclear what the user already has. Updating: newer lists of
+/// Sonarr and Radarr are on their way, so ask again in a moment.
 /// </summary>
-public record SeasonPageView(IReadOnlyList<SeasonView> Seasons, string Seerr, string SeriesVia, bool CanRequestFilms, IReadOnlyList<string> Warnings, bool Resolving = false)
+public record SeasonPageView(IReadOnlyList<SeasonView> Seasons, string Seerr, string SeriesVia, bool CanRequestFilms, IReadOnlyList<string> Warnings, bool Resolving = false, bool Updating = false)
 {
     /// <summary>For users who do not manage the server: no addresses of Sonarr and Radarr.</summary>
     public SeasonPageView WithoutArrLinks()
@@ -29,11 +30,12 @@ public class SeasonPage
     private readonly Func<bool> _seerrReady;
     private readonly PickStore? _picks;
     private readonly AutoMatches? _matches;
+    private readonly QueueStore? _queue;
     private readonly TimeSpan _patience;
     private readonly TimeProvider _time;
     private readonly ConcurrentDictionary<Guid, CachedLibrary> _libraries = new(); // by user
 
-    public SeasonPage(AniListClient aniList, MappingStore mapping, ArrStatus arr, ILibraryIndex library, Func<bool> seerrReady, TimeProvider time, PickStore? picks = null, AutoMatches? matches = null, TimeSpan? patience = null)
+    public SeasonPage(AniListClient aniList, MappingStore mapping, ArrStatus arr, ILibraryIndex library, Func<bool> seerrReady, TimeProvider time, PickStore? picks = null, AutoMatches? matches = null, TimeSpan? patience = null, QueueStore? queue = null)
     {
         _aniList = aniList;
         _mapping = mapping;
@@ -43,6 +45,7 @@ public class SeasonPage
         _time = time;
         _picks = picks;
         _matches = matches;
+        _queue = queue;
         _patience = patience ?? TimeSpan.FromSeconds(3);
     }
 
@@ -53,13 +56,14 @@ public class SeasonPage
     {
         var warnings = new List<string>();
         var arrStatus = _arr.LoadAsync(cancellationToken);
+        var mapping = _mapping.EntriesAsync(cancellationToken);
         var lists = await ListsAsync(warnings, cancellationToken).ConfigureAwait(false);
 
         var complete = true;
         var entries = s_noEntries;
         try
         {
-            entries = await _mapping.EntriesAsync(cancellationToken).ConfigureAwait(false);
+            entries = await mapping.ConfigureAwait(false);
         }
         catch (ServiceException ex)
         {
@@ -114,12 +118,23 @@ public class SeasonPage
 
         var ready = _seerrReady();
         return new SeasonPageView(
-            lists.Select(l => Catalog.Build(l.Season, l.Media, entries, known, library, arr, direct, checking) with { When = l.When }).ToList(),
+            lists.Select(l => Catalog.Build(l.Season, l.Media, entries, known, library, arr, direct, checking) with { When = l.When }).Select(v => direct ? Queued(v) : v).ToList(),
             ready ? "ok" : "off",
             !complete ? string.Empty : direct ? "sonarr" : ready ? "seerr" : string.Empty,
             complete && ready,
             warnings,
-            checking.Count > 0);
+            checking.Count > 0,
+            arr.Updating);
+    }
+
+    /// <summary>Marks the titles in the queue nothing better is known about.</summary>
+    private SeasonView Queued(SeasonView view)
+    {
+        var waiting = _queue?.Current.Entries.ToDictionary(e => e.AniListId, e => e.State) ?? [];
+        return waiting.Count == 0 ? view : view with
+        {
+            Items = view.Items.Select(i => i.State is CardState.Missing or CardState.Unmapped && waiting.TryGetValue(i.AniListId, out var state) ? i with { Queue = state } : i).ToList(),
+        };
     }
 
     /// <summary>Reading all episodes is a lot of work for Jellyfin, and the open tab asks every 15 seconds.</summary>

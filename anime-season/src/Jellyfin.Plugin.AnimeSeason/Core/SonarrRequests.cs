@@ -36,6 +36,13 @@ public record DirectInput(
     [property: JsonPropertyName("link")] bool Link,
     [property: JsonPropertyName("newSeasons")] bool NewSeasons = false);
 
+/// <summary>Action: add, remove or check; check without an id looks at the whole queue. Not: series the user has turned down for the anime.</summary>
+public record QueueInput(
+    [property: JsonPropertyName("action")] string? Action,
+    [property: JsonPropertyName("aniListId")] int AniListId,
+    [property: JsonPropertyName("tvdbId")] int TvdbId = 0,
+    [property: JsonPropertyName("not")] IReadOnlyList<int>? Not = null);
+
 /// <summary>
 /// Requests series straight in Sonarr, with TheTVDB's seasons. Seerr works with TMDB, which lists
 /// new anime later and often counts seasons and episodes differently.
@@ -154,6 +161,95 @@ public class SonarrRequests
         }
     }
 
+    /// <summary>The anime on the page with this id; for the queue.</summary>
+    public Task<Media> OnPageAsync(int aniListId, CancellationToken cancellationToken) => FindMediaAsync(aniListId, cancellationToken);
+
+    /// <summary>Looks for a queued anime on TheTVDB and requests it when its series and season are certain.</summary>
+    public async Task<QueueResult> CheckQueuedAsync(QueueEntry entry, CancellationToken cancellationToken)
+    {
+        await _gate.WaitAsync(cancellationToken).ConfigureAwait(false);
+        try
+        {
+            return await CheckAsync(Settings, entry, cancellationToken).ConfigureAwait(false);
+        }
+        catch (ServiceException ex)
+        {
+            return new QueueResult(QueueState.Failed, ex.Message);
+        }
+        finally
+        {
+            _gate.Release();
+        }
+    }
+
+    private async Task<QueueResult> CheckAsync(DirectSettings settings, QueueEntry entry, CancellationToken cancellationToken)
+    {
+        var sonarr = settings.Sonarr;
+        var media = await AnywhereAsync(entry.AniListId, cancellationToken).ConfigureAwait(false);
+        var library = await _sonarr.SeriesAsync(sonarr.BaseUrl, sonarr.ApiKey, cancellationToken).ConfigureAwait(false);
+        var entries = await EntriesAsync(cancellationToken).ConfigureAwait(false);
+        var series = entry.TvdbId > 0
+            ? await _matcher.ByIdAsync(sonarr, entry.TvdbId, library, cancellationToken).ConfigureAwait(false)
+            : await _matcher.FindSeriesAsync(sonarr, media, library, entries, cancellationToken).ConfigureAwait(false);
+        if (series is null || entry.Not?.Contains(series.TvdbId) == true)
+        {
+            return new QueueResult(QueueState.Waiting);
+        }
+
+        if (SeriesMatcher.IsSpecial(media, series, entries))
+        {
+            return new QueueResult(QueueState.Special, "TheTVDB lists this title under the specials of its series, which the plugin does not request.");
+        }
+
+        var known = library.ContainsKey(series.TvdbId);
+        var (number, guessed) = await _matcher.SeasonOfAsync(sonarr, media, series, entries, cancellationToken).ConfigureAwait(false);
+        var regular = series.Seasons.Where(s => s.Number > 0).ToList();
+        var unsure = new QueueResult(QueueState.Unsure, "TheTVDB lists the series, but it is not certain which season this title is. Please pick it yourself.");
+        if (number == 0)
+        {
+            return known && series.TakesNewSeasons && Takes(media, series, entries) ? new QueueResult(QueueState.Done) // Sonarr takes it by itself
+                : SeriesMatcher.OwnSeason(media, series, entries) > 0 || media.Prequels().Count > 0 || regular.Count == 0 ? new QueueResult(QueueState.Waiting) // its season is still to come
+                : unsure;
+        }
+
+        if (known && series.Monitored && series.Season(number) is { Whole: true })
+        {
+            return new QueueResult(QueueState.Done);
+        }
+
+        // Only counted on from the part before: nobody looks at it before it is requested, so Sonarr's episodes must say so too
+        if (guessed && !(known && GuessProven(media, number, await _sonarr.EpisodesAsync(sonarr, series.Id, cancellationToken).ConfigureAwait(false))))
+        {
+            return unsure;
+        }
+
+        var outcome = await RequestAsync(settings, media, new DirectInput(media.Id, series.TvdbId, [number], false), [number]).ConfigureAwait(false);
+        return outcome.Ok ? new QueueResult(QueueState.Done) : new QueueResult(QueueState.Failed, outcome.Message);
+    }
+
+    /// <summary>The guessed season begins within a month of the anime's start, of which AniList may know only the month.</summary>
+    private static bool GuessProven(Media media, int season, IReadOnlyList<SonarrEpisode> episodes)
+    {
+        var first = episodes.Where(e => e.SeasonNumber == season && !string.IsNullOrEmpty(e.AirDate)).Select(e => e.AirDate!).Order(StringComparer.Ordinal).FirstOrDefault();
+        return FinishRules.IsSeries(media)
+            && media.StartDate is { Year: > 0, Month: > 0 } start
+            && TitleMatch.DaysApart(start with { Day = start.Day is > 0 ? start.Day : 15 }, first) <= 31;
+    }
+
+    /// <summary>The anime, also when its season has left the page.</summary>
+    private async Task<Media> AnywhereAsync(int aniListId, CancellationToken cancellationToken)
+    {
+        try
+        {
+            return await FindMediaAsync(aniListId, cancellationToken).ConfigureAwait(false);
+        }
+        catch (ServiceException)
+        {
+            return (await _aniList.MediaAsync([aniListId], cancellationToken).ConfigureAwait(false)).FirstOrDefault()
+                ?? throw new ServiceException("AniList does not know this title any more.");
+        }
+    }
+
     private static SeriesInfo Info(SonarrSeries series, bool known)
         => new(series.TvdbId, series.Title, series.Year, series.Overview, known, known && series.Url.Length > 0 ? series.Url : null);
 
@@ -210,7 +306,13 @@ public class SonarrRequests
     {
         var none = CancellationToken.None;
         var sonarr = settings.Sonarr;
-        var media = await FindMediaAsync(input.AniListId, none).ConfigureAwait(false);
+        return await RequestAsync(settings, await FindMediaAsync(input.AniListId, none).ConfigureAwait(false), input, seasons).ConfigureAwait(false);
+    }
+
+    private async Task<RequestOutcome> RequestAsync(DirectSettings settings, Media media, DirectInput input, List<int> seasons)
+    {
+        var none = CancellationToken.None;
+        var sonarr = settings.Sonarr;
         var library = await _sonarr.SeriesAsync(sonarr.BaseUrl, sonarr.ApiKey, none).ConfigureAwait(false);
         if (await _matcher.ByIdAsync(sonarr, input.TvdbId, library, none).ConfigureAwait(false) is not { } series)
         {

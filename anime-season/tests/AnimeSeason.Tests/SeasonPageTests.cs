@@ -48,7 +48,21 @@ public class SeasonPageTests : ILibraryIndex
         return _library ?? throw new InvalidOperationException("database broken");
     }
 
-    private Task<SeasonPageView> Load(bool direct = false) => _page.LoadAsync(Me, direct, TestContext.Current.CancellationToken);
+    private async Task<SeasonPageView> Load(bool direct = false)
+    {
+        for (var i = 0; i < 400; i++)
+        {
+            var view = await _page.LoadAsync(Me, direct, TestContext.Current.CancellationToken);
+            if (!view.Updating)
+            {
+                return view;
+            }
+
+            await Task.Delay(5, TestContext.Current.CancellationToken); // the tab asks again too
+        }
+
+        throw new InvalidOperationException("still updating");
+    }
 
     [Fact]
     public async Task Shows_last_current_and_next_season()

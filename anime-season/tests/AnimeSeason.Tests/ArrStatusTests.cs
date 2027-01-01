@@ -54,8 +54,9 @@ public class ArrStatusTests
         Assert.Equal(4, _http.Calls.Count);
 
         _time.Now += TimeSpan.FromSeconds(11);
-        await _status.LoadAsync(Ct);
-        Assert.Equal(6, _http.Calls.Count);
+        Assert.True((await _status.LoadAsync(Ct)).Updating); // the last one at once
+        await _http.Reaches(6);
+        Assert.False((await _status.LoadAsync(Ct)).Updating);
 
         _settings = _settings with { RadarrKey = "neu" };
         await _status.LoadAsync(Ct);
@@ -77,7 +78,20 @@ public class ArrStatusTests
         Assert.Equal(2, _http.Calls.Count);
         _time.Now += TimeSpan.FromSeconds(2);
         await _status.LoadAsync(Ct);
-        Assert.Equal(4, _http.Calls.Count);
+        await _http.Reaches(4);
+    }
+
+    [Fact]
+    public async Task Short_break_keeps_what_was_known()
+    {
+        await _status.LoadAsync(Ct);
+        _http.On(Sonarr, "{}", HttpStatusCode.BadGateway);
+        _status.Forget();
+
+        var arr = await _status.LoadAsync(Ct);
+
+        Assert.Equal(2, arr.Series.Count);
+        Assert.Empty(arr.Warnings);
     }
 
     [Fact]
@@ -90,7 +104,7 @@ public class ArrStatusTests
         Assert.Single(_http.Calls);
         _time.Now += TimeSpan.FromSeconds(11);
         await _status.LoadAsync(Ct);
-        Assert.Equal(2, _http.Calls.Count);
+        await _http.Reaches(2);
     }
 
     [Fact]

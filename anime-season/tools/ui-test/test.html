@@ -199,6 +199,8 @@
     card(5, 'Glass Garden', 'missing', { format: 'MOVIE', direct: false, episodes: 1, total: 1, target: { mediaType: 'movie', tmdbId: 1005, season: 0, guessed: false } }),
     card(8, 'Quiet Harbor', 'missing', { checking: true }),
     card(9, 'Iron Valley Part 3', 'missing', { unlisted: true }),
+    card(14, 'Lantern Road Season 2', 'missing', { unlisted: true, queue: 'waiting' }),
+    card(15, 'Glass Garden Part 2', 'missing', { unlisted: true, queue: 'unsure' }),
     card(12, 'Moonlit Blade Specials', 'missing', { format: 'SPECIAL', special: true, episodes: 3, total: 3, arrHave: 1, arrTotal: 3 }),
     card(6, '<img src=x onerror=window.XSS=1>', 'unmapped', { target: null, genres: [], studio: '', score: 0, episodes: 0, start: '', cover: '' })
   ];
@@ -206,9 +208,13 @@
   var SEASONS = { isAdmin: !P.get('user'), finishEnabled: !P.get('user'), seerr: SEERR, resolving: true, seriesVia: VIA, canRequestFilms: SEERR === 'ok', warnings: P.get('warn') ? ['Winter 2027: AniList cannot be reached right now.', 'Radarr is not set up in the plugin settings yet. Requested films are therefore not marked.'] : [],
     seasons: [{ key: '2026-SUMMER', label: 'Summer 2026', when: 'last', items: [card(13, 'Lantern Festival', 'missing', { status: 'FINISHED', start: '2026-07-04' })] }, { key: '2026-FALL', label: 'Fall 2026', when: 'current', items: FALL }, { key: '2027-WINTER', label: 'Winter 2027', when: 'next', items: [card(7, 'Starfall Academy', 'missing', { status: 'NOT_YET_RELEASED', start: '2027-01' })] }] };
   var POSTS = [], SEASON_CALLS = 0;
+  var ENTRY = { tvdbId: 0, cover: '', start: '2027-04', by: 'Demo', added: '2026-12-28T10:00:00Z', checked: new Date(Date.now() - 20 * 60000).toISOString(), state: 'waiting', note: '', canRemove: true };
+  SEASONS.queue = P.get('via') === null ? { entries: [Object.assign({}, ENTRY, { aniListId: 14, title: 'Lantern Road Season 2' }),
+    Object.assign({}, ENTRY, { aniListId: 15, title: 'Glass Garden Part 2', state: 'unsure', note: 'TheTVDB lists the series, but it is not certain which season this title is. Please pick it yourself.' })],
+    done: [{ aniListId: 99, title: 'Old Title', done: '2026-12-30T10:00:00Z' }] } : undefined;
   function seasonApi(path, method, opts) {
-    if (path === 'Seasons' && ++SEASON_CALLS > 1) { SEASONS.resolving = false; FALL[5].checking = false; FALL[5].state = 'requested'; }
-    if (path === 'Seasons') return P.get('down') ? Promise.resolve(new Response('{"message":"AniList cannot be reached right now."}', { status: 422 })) : json(SEASONS);
+    if (/^Seasons/.test(path) && ++SEASON_CALLS > 1) { SEASONS.resolving = false; FALL[5].checking = false; FALL[5].state = 'requested'; }
+    if (/^Seasons/.test(path)) return P.get('down') ? Promise.resolve(new Response('{"message":"AniList cannot be reached right now."}', { status: 422 })) : json(SEASONS);
     if (path.indexOf('Series/') === 0) return json([{ number: 1, name: 'Season 1', episodes: 12, requestable: false }, { number: 2, name: 'Season 2', episodes: 12, requestable: true }, { number: 3, name: 'Season 3', episodes: 0, requestable: true }]);
     if (path.indexOf('Search') === 0) return json([{ mediaType: 'tv', tmdbId: 9, title: 'Series hit', year: 2026 }, { mediaType: 'movie', tmdbId: 10, title: 'Film hit', year: 2025 }]);
     if (path === 'Requests') { POSTS.push(JSON.parse(opts.body)); return json(P.get('refuse') ? { ok: false, message: 'You have reached your request limit in Seerr.' } : { ok: true, message: 'Requested.' }); }
@@ -218,10 +224,15 @@
       var S = function (n, files, total, on) { return { number: n, files: files, total: total, monitored: on }; };
       var series = { tvdbId: given ? Number(given[1]) : 500 + id, title: given ? 'Picked by hand' : FALL.concat(SEASONS.seasons[0].items, SEASONS.seasons[2].items).filter(function (c) { return c.aniListId === id; })[0].title, year: 2026, overview: 'What it is about.', inSonarr: id !== 7 && id !== 4, url: id === 3 ? 'http://sonarr.test/series/x' : null };
       if (id === 12) { series.inSonarr = true; return json({ series: series, seasons: [], season: 0, guessed: false, missing: false, special: true, specialEpisodes: { from: 2, total: 3, files: 1, missing: 2, wanted: false } }); }
-      return json({ series: series, season: given ? 0 : id === 4 ? 2 : 1, guessed: id === 4, missing: false, seasons: id === 3 ? [S(1, 2, 8, true)] : given ? [S(1, 12, 12, true), S(2, 0, 12, false)] : [S(1, 0, 0, false), S(2, 0, 0, false)] });
+      return json({ series: series, season: given ? 0 : id === 4 ? 2 : 1, guessed: id === 4, missing: id === 9, seasons: id === 3 ? [S(1, 2, 8, true)] : given ? [S(1, 12, 12, true), S(2, 0, 12, false)] : [S(1, 0, 0, false), S(2, 0, 0, false)] });
     }
     if (path.indexOf('Sonarr/Search') === 0) return json([{ tvdbId: 901, title: 'Series hit', year: 2026, inSonarr: true }, { tvdbId: 902, title: 'Other hit (2020)', year: 2020, inSonarr: false }]);
     if (path === 'Sonarr/Requests') { POSTS.push(JSON.parse(opts.body)); return json(P.get('refuse') ? { ok: false, message: 'Sonarr answered with error 400. (Path is already configured)' } : { ok: true, message: JSON.parse(opts.body).link ? 'Match saved.' : 'Added to Sonarr.' }); }
+    if (path === 'Queue') {
+      var q = JSON.parse(opts.body); POSTS.push(q);
+      if (q.action === 'add') { SEASONS.queue.entries.push(Object.assign({}, ENTRY, { aniListId: q.aniListId, title: 'Added' })); FALL.filter(function (c) { return c.aniListId === q.aniListId; })[0].queue = 'waiting'; }
+      return json({ ok: true, message: q.action === 'add' ? 'In the queue.' : 'The queue was checked.' });
+    }
     if (path === 'FinishRun') return json({ checked: 40, added: 2, removed: 0, skipped: 1, notes: ['Moonlit Blade: in Fall 2026-Finish'] });
     return Promise.resolve(new Response(null, { status: 404 }));
   }
@@ -289,6 +300,10 @@
   }
   var PLANS = {
     season: ['as'],
+    queue: ['as', function () { $('.asQueue summary').click(); }],
+    queued: ['as', function () { $('[data-as-id="14"] .asButton').click(); }],
+    reserve: ['as', function () { $('[data-as-id="9"] .asButton').click(); }, function () { $('.asDialog .asQueuedButton').click(); }],
+    reservedialog: ['as', function () { $('[data-as-id="9"] .asButton').click(); }],
     info: ['as', function () { $('.asPoster').click(); }],
     dialog: ['as', function () { $('[data-as-id="4"] .asButton').click(); }],
     request: ['as', function () { $('[data-as-id="4"] .asButton').click(); }, function () { $('.asDialog .asPrimary').click(); }],
