@@ -19,10 +19,15 @@ This repository holds two plugins for [Jellyfin](https://jellyfin.org). Add it o
 
 | Plugin | What it does |
 | --- | --- |
-| **[Anime Season](anime-season/README.md)** | A tab with the last, the current and the next anime season. It shows what you already have and requests the rest: series in Sonarr, films through Seerr. |
+| **[Anime Season](anime-season/README.md)** | A tab with the last, the current and the next anime season. It shows what you already have and requests the rest: series in Sonarr, films through Seerr. Titles TheTVDB does not list yet wait in a queue. |
 | **[Watchlist](watchlist/README.md)** | A personal watchlist with your own categories, and a bookmark button next to every favorite heart. |
 
 Each one works on its own. Together they can do one thing more: Anime Season puts anime that have finished and are complete into a watchlist category such as "Fall 2026-Finish".
+
+<p align="center">
+  <a href="anime-season/README.md"><img src="anime-season/assets/season.png" alt="The Anime Season tab on the home screen" width="900"></a>
+  <br><sub>Anime Season on the home screen. All titles and covers are made up.</sub>
+</p>
 
 ## ⚡ Install
 
