@@ -25,7 +25,7 @@
 
 ## ✨ Features
 
-- **Season overview:** the current and the next season from AniList, most popular first, with cover, genres, studio, start date and score.
+- **Season overview:** the last, the current and the next season from AniList, most popular first, with cover, genres, studio, start date and score.
 - **Status at a glance:** in your library (with the number of episodes), or already in Sonarr or Radarr, for example *In Sonarr · 2/8*.
 - **Series straight to Sonarr:** with the seasons and episodes of TheTVDB. New anime can be requested even if TMDB does not list them yet.
 - **Films through Seerr**, with your users' own accounts, limits and approvals.

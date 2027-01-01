@@ -28,6 +28,13 @@ public readonly record struct Season(string Name, int Year)
 
     public Season Previous() => FromOrdinal(Ordinal - 1);
 
+    /// <summary>The seasons of the page as it shows them: the last one, the current one and the next.</summary>
+    public static IReadOnlyList<(string When, Season Season)> OfPage(DateTime date)
+    {
+        var current = Of(date);
+        return [("last", current.Previous()), ("current", current), ("next", current.Next())];
+    }
+
     public bool IsBefore(Season other) => Ordinal < other.Ordinal;
 
     private static Season FromOrdinal(int ordinal) => new(s_order[ordinal % 4], ordinal / 4);

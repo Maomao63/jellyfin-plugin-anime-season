@@ -37,13 +37,15 @@ public sealed class SonarrRequestsTests : IDisposable
         _http.On("PUT /api/v3/series/9", "{}", HttpStatusCode.Accepted);
         _http.On("PUT /api/v3/episode/monitor", "[]", HttpStatusCode.Accepted);
         _http.On("POST /api/v3/command", "{}", HttpStatusCode.Created);
-        var time = new FakeTime(new DateTimeOffset(2026, 12, 31, 12, 0, 0, TimeSpan.Zero));
+        var time = _time;
         _picks = new PickStore(_folder);
         var aniList = new AniListClient(_http.Client, time);
         var sonarr = new SonarrClient(_http.Client);
         var matcher = new SeriesMatcher(aniList, sonarr);
         _requests = new SonarrRequests(aniList, new MappingStore(_http.Client, time), sonarr, matcher, new AutoMatches(_folder, aniList, matcher, () => _settings?.Sonarr, time), _picks, () => _settings, time);
     }
+
+    private readonly FakeTime _time = new(new DateTimeOffset(2026, 12, 31, 12, 0, 0, TimeSpan.Zero));
 
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
@@ -57,6 +59,19 @@ public sealed class SonarrRequestsTests : IDisposable
     {
         _http.On("GET /api/v3/series", $"[{series}]");
         _http.On("GET /api/v3/series/9", series);
+    }
+
+    [Theory]
+    [InlineData("SPRING", true)] // AniList does not answer for another season
+    [InlineData("", true)]
+    public async Task Title_of_the_last_season_can_be_requested(string broken, bool ok)
+    {
+        _time.Now = new DateTimeOffset(2027, 4, 2, 12, 0, 0, TimeSpan.Zero);
+        _http.On("POST /", c => broken.Length > 0 && c.Body.Contains(broken)
+            ? FakeHttp.Json("{}", HttpStatusCode.InternalServerError)
+            : FakeHttp.Json("""{"data":{"Page":{"pageInfo":{"hasNextPage":false},"media":[""" + (c.Body.Contains("\"WINTER\"") ? _anime : string.Empty) + "]}}}"));
+
+        Assert.Equal(ok, (await Submit(1)).Ok);
     }
 
     private Task<RequestOutcome> Submit(params int[] seasons) => _requests.SubmitAsync(new DirectInput(5, 400, seasons, false));

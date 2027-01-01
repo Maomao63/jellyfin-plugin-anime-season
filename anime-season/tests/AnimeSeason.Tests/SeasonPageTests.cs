@@ -24,7 +24,7 @@ public class SeasonPageTests : ILibraryIndex
         _http.On(AniList, call =>
         {
             var season = JsonDocument.Parse(call.Body).RootElement.GetProperty("variables").GetProperty("season").GetString();
-            var id = season == "FALL" ? 1 : 2;
+            var id = season switch { "FALL" => 1, "WINTER" => 2, _ => 3 };
             return FakeHttp.Json("{\"data\":{\"Page\":{\"pageInfo\":{\"hasNextPage\":false},\"media\":[{\"id\":" + id + ",\"format\":\"TV\",\"episodes\":12}]}}}");
         });
         _http.On(Mapping, """[{"anilist_id":1,"tvdb_id":400,"themoviedb_id":{"tv":500},"season":{"tvdb":1,"tmdb":1}},{"anilist_id":2,"tvdb_id":401,"themoviedb_id":{"tv":501},"season":{"tvdb":1,"tmdb":1}}]""");
@@ -51,14 +51,14 @@ public class SeasonPageTests : ILibraryIndex
     private Task<SeasonPageView> Load(bool direct = false) => _page.LoadAsync(Me, direct, TestContext.Current.CancellationToken);
 
     [Fact]
-    public async Task Shows_current_and_next_season()
+    public async Task Shows_last_current_and_next_season()
     {
         _library = new([TestData.Series(400, 500, (1, 12))], []);
 
         var view = await Load();
 
-        Assert.Equal(["2026-FALL", "2027-WINTER"], view.Seasons.Select(s => s.Key));
-        Assert.Equal(["present", "requested"], view.Seasons.Select(s => s.Items[0].State));
+        Assert.Equal([("last", "2026-SUMMER"), ("current", "2026-FALL"), ("next", "2027-WINTER")], view.Seasons.Select(s => (s.When, s.Key)));
+        Assert.Equal(["unmapped", "present", "requested"], view.Seasons.Select(s => s.Items[0].State));
         Assert.Equal("ok", view.Seerr);
         Assert.Equal(("seerr", true), (view.SeriesVia, view.CanRequestFilms));
         Assert.Empty(view.Warnings);
@@ -71,10 +71,10 @@ public class SeasonPageTests : ILibraryIndex
 
         var view = await Load();
 
-        Assert.Null(view.Seasons[0].Items[0].ArrLink);
-        Assert.Equal(new ArrLink("Sonarr", "http://sonarr/series/serie"), view.Seasons[1].Items[0].ArrLink);
+        Assert.Null(view.Seasons[1].Items[0].ArrLink);
+        Assert.Equal(new ArrLink("Sonarr", "http://sonarr/series/serie"), view.Seasons[2].Items[0].ArrLink);
         Assert.All(view.WithoutArrLinks().Seasons.SelectMany(s => s.Items), i => Assert.Null(i.ArrLink));
-        Assert.Equal("requested", view.WithoutArrLinks().Seasons[1].Items[0].State);
+        Assert.Equal("requested", view.WithoutArrLinks().Seasons[2].Items[0].State);
     }
 
     [Fact]
@@ -84,14 +84,14 @@ public class SeasonPageTests : ILibraryIndex
         _http.On(Sonarr, """[{"id":9,"tvdbId":401,"monitored":true,"seasons":[{"seasonNumber":1,"monitored":true}]}]""");
         _http.On("GET /api/v3/episode", "[" + string.Join(",", Enumerable.Range(1, 13).Select(n => $$"""{"id":{{n}},"seasonNumber":0,"episodeNumber":{{n}},"hasFile":true}""")) + "]");
 
-        var card = (await Load(direct: true)).Seasons[0].Items[0];
+        var card = (await Load(direct: true)).Seasons[1].Items[0];
         Assert.Equal(("requested", 12, 12), (card.State, card.ArrHave, card.ArrTotal));
         await Load(direct: true);
         Assert.Single(_http.Calls, c => c.Path == "/api/v3/episode"); // kept for a minute
 
         _time.Now += TimeSpan.FromMinutes(2);
         _http.On("GET /api/v3/episode", "", HttpStatusCode.BadGateway);
-        card = (await Load(direct: true)).Seasons[0].Items[0];
+        card = (await Load(direct: true)).Seasons[1].Items[0];
         Assert.Equal(("missing", true), (card.State, card.Special)); // the page still loads
     }
 
@@ -107,7 +107,7 @@ public class SeasonPageTests : ILibraryIndex
         async Task<Card> Next()
         {
             _time.Now += TimeSpan.FromSeconds(15);
-            return (await Load(direct: true)).Seasons[0].Items[0];
+            return (await Load(direct: true)).Seasons[1].Items[0];
         }
 
         _http.On(Mapping, """[{"anilist_id":1,"tvdb_id":401,"season":{"tvdb":0},"episode_offset":{"tvdb":1}},{"anilist_id":2,"tvdb_id":401,"season":{"tvdb":1}}]""");
@@ -143,7 +143,7 @@ public class SeasonPageTests : ILibraryIndex
         _seerr = false;
         var view = await Load();
         Assert.Equal(("off", "", false), (view.Seerr, view.SeriesVia, view.CanRequestFilms));
-        Assert.Equal("requested", view.Seasons[1].Items[0].State);
+        Assert.Equal("requested", view.Seasons[2].Items[0].State);
     }
 
     [Fact]
@@ -166,8 +166,8 @@ public class SeasonPageTests : ILibraryIndex
 
         var view = await Load();
 
-        Assert.Equal(2, view.Seasons.Count);
-        Assert.Equal("missing", view.Seasons[1].Items[0].State);
+        Assert.Equal(3, view.Seasons.Count);
+        Assert.Equal("missing", view.Seasons[2].Items[0].State);
         Assert.Equal(("seerr", true), (view.SeriesVia, view.CanRequestFilms)); // Seerr refuses doubles itself
         Assert.Contains("Sonarr", Assert.Single(view.Warnings));
     }
@@ -197,8 +197,8 @@ public class SeasonPageTests : ILibraryIndex
 
         var view = await Load();
 
-        Assert.Equal("2026-FALL", Assert.Single(view.Seasons).Key);
-        Assert.Single(view.Warnings);
+        Assert.Equal(("current", "2026-FALL"), Assert.Single(view.Seasons) is var s ? (s.When, s.Key) : default);
+        Assert.Equal(2, view.Warnings.Count);
     }
 
     [Fact]

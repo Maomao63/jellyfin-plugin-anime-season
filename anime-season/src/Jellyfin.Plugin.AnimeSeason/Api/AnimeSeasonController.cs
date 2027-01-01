@@ -64,7 +64,7 @@ public class AnimeSeasonController : ControllerBase
 
     private SeerrConnection Seerr => _settings.Current.Seerr ?? throw new ServiceException("Seerr is not set up.");
 
-    /// <summary>The current and the next season.</summary>
+    /// <summary>The last, the current and the next season.</summary>
     [HttpGet("Seasons")]
     public Task<ActionResult> GetSeasons(CancellationToken cancellationToken) => AnswerAsync(async () =>
     {

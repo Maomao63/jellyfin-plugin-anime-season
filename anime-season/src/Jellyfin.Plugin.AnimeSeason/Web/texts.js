@@ -13,6 +13,7 @@
         'Japanese': 'Japanisch', 'Episodes': 'Folgen', 'Score': 'Bewertung',
         '1 episode': '1 Folge', '{0} episodes': '{0} Folgen', '{0}/{1} ep.': '{0}/{1} Folgen', 'Series there': 'Serie da', 'Series not there': 'Serie nicht da', 'Film there': 'Film da', 'Film not there': 'Film nicht da', 'Not requested': 'Nicht angefragt', 'Not listed': 'Nicht gelistet', '{0} of {1} episodes': '{0} von {1} Folgen', 'episodes unknown': 'Folgen unbekannt',
         'Title, genre or studio': 'Titel, Genre oder Studio', 'Filter by title, genre or studio': 'Titel, Genre oder Studio filtern', 'only missing': 'nur fehlende',
+        'last': 'letzte', 'current': 'aktuell', 'next': 'nächste',
         'Loading the season …': 'Lade die Season …', 'Try again': 'Noch einmal versuchen', 'Not updated: {0}': 'Nicht aktualisiert: {0}',
         'No title matches this filter.': 'Kein Titel passt zu diesem Filter.', 'AniList lists no titles for this season yet.': 'AniList kennt für diese Season noch keine Titel.',
         'About {0}': 'Infos zu {0}', 'Close': 'Schließen',

@@ -186,17 +186,24 @@ public class SonarrRequests
 
     private async Task<Media> FindMediaAsync(int aniListId, CancellationToken cancellationToken)
     {
-        var current = Season.Of(_time.GetUtcNow().LocalDateTime);
-        foreach (var season in new[] { current, current.Next() })
+        ServiceException? failure = null;
+        foreach (var (_, season) in Season.OfPage(_time.GetUtcNow().LocalDateTime))
         {
-            var hit = (await _aniList.SeasonAsync(season, cancellationToken).ConfigureAwait(false)).FirstOrDefault(m => m.Id == aniListId);
-            if (hit is not null && hit.Format != "MOVIE")
+            try
             {
-                return hit;
+                var hit = (await _aniList.SeasonAsync(season, cancellationToken).ConfigureAwait(false)).FirstOrDefault(m => m.Id == aniListId);
+                if (hit is not null && hit.Format != "MOVIE")
+                {
+                    return hit;
+                }
+            }
+            catch (ServiceException ex)
+            {
+                failure = ex; // the page shows the other seasons without this one too
             }
         }
 
-        throw new ServiceException("This title is no longer on the page. Please reload it.");
+        throw failure ?? new ServiceException("This title is no longer on the page. Please reload it.");
     }
 
     private async Task<RequestOutcome> RequestAsync(DirectSettings settings, DirectInput input, List<int> seasons)

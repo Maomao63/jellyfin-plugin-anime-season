@@ -35,7 +35,7 @@
         loadedAt: 0,
         loading: null,
         error: null,
-        season: 0,
+        season: 'current', // or 'last', 'next'
         format: 'all',
         text: '',
         missingOnly: false,
@@ -147,7 +147,6 @@
             state.data = data;
             state.loadedAt = Date.now();
             state.error = null;
-            if (state.season >= data.seasons.length) state.season = 0;
         }).catch(function (err) {
             if (userId !== state.userId) return;
             changed = state.error !== err.message;
@@ -209,17 +208,24 @@
         renderGrid(page.querySelector('.asGrid'));
     }
 
+    /** AniList may not have answered for the chosen season. */
+    function shownSeason() {
+        var seasons = state.data.seasons;
+        return seasons.filter(function (s) { return s.when === state.season; })[0] || seasons.filter(function (s) { return s.when === 'current'; })[0] || seasons[0];
+    }
+
     function renderTop(top) {
         var data = state.data;
         top.textContent = '';
         if (!data) return;
-        top.appendChild(el('div', { class: 'asSeasons' }, data.seasons.map(function (season, i) {
+        var shown = shownSeason();
+        top.appendChild(el('div', { class: 'asSeasons' }, data.seasons.map(function (season) {
             return el('button', {
                 type: 'button',
                 class: 'asPill',
-                'aria-pressed': String(i === state.season),
-                onclick: function () { state.season = i; render(); }
-            }, tr(season.label), el('small', { text: String(season.items.length) }));
+                'aria-pressed': String(season === shown),
+                onclick: function () { state.season = season.when; render(); }
+            }, tr(season.label), el('small', { text: t(season.when) + ' · ' + season.items.length }));
         }), data.finishEnabled && el('button', { type: 'button', class: 'asPlain asFinish', text: t('Check Finish now'), onclick: runFinish })));
         data.warnings.map(tr).concat(data.seerr === 'off' && data.seriesVia !== 'sonarr' ? t(data.isAdmin ? 'Requests are not set up yet. Set up Sonarr or Seerr in the plugin settings.' : 'Requests are not set up.') : []).forEach(function (note) {
             top.appendChild(el('p', { class: 'asNote', text: note }));
@@ -267,7 +273,7 @@
                 : el('p', { class: 'asEmpty', text: t('Loading the season …') }));
             return;
         }
-        var season = state.data.seasons[state.season];
+        var season = shownSeason();
         var items = season.items.filter(matches);
         items.forEach(function (item) { grid.appendChild(cardFor(item)); });
         if (!items.length) grid.appendChild(el('p', { class: 'asEmpty', text: t(season.items.length ? 'No title matches this filter.' : 'AniList lists no titles for this season yet.') }));

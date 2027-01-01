@@ -204,7 +204,7 @@
   ];
   var SEERR = P.get('seerr') || 'ok';
   var SEASONS = { isAdmin: !P.get('user'), finishEnabled: !P.get('user'), seerr: SEERR, resolving: true, seriesVia: VIA, canRequestFilms: SEERR === 'ok', warnings: P.get('warn') ? ['Winter 2027: AniList cannot be reached right now.', 'Radarr is not set up in the plugin settings yet. Requested films are therefore not marked.'] : [],
-    seasons: [{ key: '2026-FALL', label: 'Fall 2026', items: FALL }, { key: '2027-WINTER', label: 'Winter 2027', items: [card(7, 'Starfall Academy', 'missing', { status: 'NOT_YET_RELEASED', start: '2027-01' })] }] };
+    seasons: [{ key: '2026-SUMMER', label: 'Summer 2026', when: 'last', items: [card(13, 'Lantern Festival', 'missing', { status: 'FINISHED', start: '2026-07-04' })] }, { key: '2026-FALL', label: 'Fall 2026', when: 'current', items: FALL }, { key: '2027-WINTER', label: 'Winter 2027', when: 'next', items: [card(7, 'Starfall Academy', 'missing', { status: 'NOT_YET_RELEASED', start: '2027-01' })] }] };
   var POSTS = [], SEASON_CALLS = 0;
   function seasonApi(path, method, opts) {
     if (path === 'Seasons' && ++SEASON_CALLS > 1) { SEASONS.resolving = false; FALL[5].checking = false; FALL[5].state = 'requested'; }
@@ -216,7 +216,7 @@
       var id = Number(/aniListId=(\d+)/.exec(path)[1]), given = /tvdbId=(\d+)/.exec(path);
       if (id === 6 && !given) return json({ series: null, seasons: [], season: 0, guessed: false, missing: false });
       var S = function (n, files, total, on) { return { number: n, files: files, total: total, monitored: on }; };
-      var series = { tvdbId: given ? Number(given[1]) : 500 + id, title: given ? 'Picked by hand' : FALL.concat(SEASONS.seasons[1].items).filter(function (c) { return c.aniListId === id; })[0].title, year: 2026, overview: 'What it is about.', inSonarr: id !== 7 && id !== 4, url: id === 3 ? 'http://sonarr.test/series/x' : null };
+      var series = { tvdbId: given ? Number(given[1]) : 500 + id, title: given ? 'Picked by hand' : FALL.concat(SEASONS.seasons[0].items, SEASONS.seasons[2].items).filter(function (c) { return c.aniListId === id; })[0].title, year: 2026, overview: 'What it is about.', inSonarr: id !== 7 && id !== 4, url: id === 3 ? 'http://sonarr.test/series/x' : null };
       if (id === 12) { series.inSonarr = true; return json({ series: series, seasons: [], season: 0, guessed: false, missing: false, special: true, specialEpisodes: { from: 2, total: 3, files: 1, missing: 2, wanted: false } }); }
       return json({ series: series, season: given ? 0 : id === 4 ? 2 : 1, guessed: id === 4, missing: false, seasons: id === 3 ? [S(1, 2, 8, true)] : given ? [S(1, 12, 12, true), S(2, 0, 12, false)] : [S(1, 0, 0, false), S(2, 0, 0, false)] });
     }
@@ -295,7 +295,7 @@
     monitored: ['as', function () { $('[data-as-id="3"] .asButton').click(); }],
     link: ['as', function () { $('[data-as-id="6"] .asButton').click(); }, function () { $('.asDialog .asList .asRow').click(); }, function () { $('.asDialog .asLink .asPlain').click(); }],
     special: ['as', function () { $('[data-as-id="12"] .asButton').click(); }],
-    follow: ['as', function () { $('[data-as-id="12"] .asButton').click(); }, function () { SEASONS.seasons[0].items.filter(function (c) { return c.aniListId === 12; })[0].arrHave = 2; }, function () { $('.asDialog .asDialogFoot button').click(); }],
+    follow: ['as', function () { $('[data-as-id="12"] .asButton').click(); }, function () { SEASONS.seasons[1].items.filter(function (c) { return c.aniListId === 12; })[0].arrHave = 2; }, function () { $('.asDialog .asDialogFoot button').click(); }],
     speciallink: ['as', function () { $('[data-as-id="12"] .asButton').click(); }, function () { $('.asDialog .asLinks .asPlain').click(); }, function () { $('.asDialog form button').click(); }, function () { $('.asDialog .asList .asRow').click(); }, function () { $('.asDialog .asLink .asPlain').click(); }],
     movie: ['as', function () { $('[data-as-id="5"] .asButton').click(); }],
     search: ['as', function () { $('[data-as-id="6"] .asButton').click(); }, function () { $('.asDialog form button').click(); }],

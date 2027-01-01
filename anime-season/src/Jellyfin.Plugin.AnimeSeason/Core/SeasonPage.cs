@@ -114,7 +114,7 @@ public class SeasonPage
 
         var ready = _seerrReady();
         return new SeasonPageView(
-            lists.Select(l => Catalog.Build(l.Season, l.Media, entries, known, library, arr, direct, checking)).ToList(),
+            lists.Select(l => Catalog.Build(l.Season, l.Media, entries, known, library, arr, direct, checking) with { When = l.When }).ToList(),
             ready ? "ok" : "off",
             !complete ? string.Empty : direct ? "sonarr" : ready ? "seerr" : string.Empty,
             complete && ready,
@@ -137,16 +137,15 @@ public class SeasonPage
         return snapshot;
     }
 
-    private async Task<List<(Season Season, IReadOnlyList<Media> Media)>> ListsAsync(List<string> warnings, CancellationToken cancellationToken)
+    private async Task<List<(string When, Season Season, IReadOnlyList<Media> Media)>> ListsAsync(List<string> warnings, CancellationToken cancellationToken)
     {
-        var current = Season.Of(_time.GetUtcNow().LocalDateTime);
-        var lists = new List<(Season, IReadOnlyList<Media>)>();
+        var lists = new List<(string, Season, IReadOnlyList<Media>)>();
         ServiceException? failure = null;
-        foreach (var season in new[] { current, current.Next() })
+        foreach (var (when, season) in Season.OfPage(_time.GetUtcNow().LocalDateTime))
         {
             try
             {
-                lists.Add((season, await _aniList.SeasonAsync(season, cancellationToken).ConfigureAwait(false)));
+                lists.Add((when, season, await _aniList.SeasonAsync(season, cancellationToken).ConfigureAwait(false)));
             }
             catch (ServiceException ex)
             {

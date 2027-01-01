@@ -63,8 +63,8 @@ public static class CardState
     public const string Unmapped = "unmapped";
 }
 
-/// <summary>One season section of the page.</summary>
-public record SeasonView(string Key, string Label, IReadOnlyList<Card> Items);
+/// <summary>One season section of the page. When is "last", "current" or "next".</summary>
+public record SeasonView(string Key, string Label, IReadOnlyList<Card> Items, string When = "");
 
 /// <summary>Builds the cards of the season page.</summary>
 public static partial class Catalog
