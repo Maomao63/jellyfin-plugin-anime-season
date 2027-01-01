@@ -3,6 +3,14 @@
     "guid": "6b0c2f7e-3f0f-4d53-9a55-1c7f4e2b8d10",
     "versions": [
       {
+        "version": "1.1.1.0",
+        "changelog": "Much less work for the server with a large Sonarr library: titles without a known match are compared far faster, so new titles leave \"Checking\" sooner.",
+        "targetAbi": "12.4.0.0",
+        "sourceUrl": "https://github.com/Maomao63/jellyfin-plugin-anime-season/releases/download/anime-season-v1.1.1.0/anime-season_1.1.1.0.zip",
+        "checksum": "9702f0f5e4fa5f07dec1790fef3b2f9c",
+        "timestamp": "2027-01-01T09:35:34Z"
+      },
+      {
         "version": "1.1.0.0",
         "changelog": "The tab also shows the last season. Queue: a title TheTVDB does not list yet can be reserved; the plugin looks every hour and requests it in Sonarr once it is listed and certain. Faster: the tab shows the last known state at once and reads Sonarr, Radarr and AniList behind it. Calmer: unchanged cards are not redrawn, and short failures of a service no longer change the cards.",
         "targetAbi": "12.4.0.0",
