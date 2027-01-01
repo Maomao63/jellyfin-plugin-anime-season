@@ -3,6 +3,14 @@
     "guid": "6b0c2f7e-3f0f-4d53-9a55-1c7f4e2b8d10",
     "versions": [
       {
+        "version": "1.0.6.0",
+        "changelog": "Every request in Sonarr also sets \"Monitor New Seasons\" to \"All\" for the series, so the next season is monitored by itself. Only the seasons you tick are downloaded now. A sequel TheTVDB does not list yet can be requested if Sonarr has the series: Sonarr then takes the season once it is listed.",
+        "targetAbi": "12.4.0.0",
+        "sourceUrl": "https://github.com/Maomao63/jellyfin-plugin-anime-season/releases/download/anime-season-v1.0.6.0/anime-season_1.0.6.0.zip",
+        "checksum": "3b86cf4f2aa2279d13c9be48ab89c1fa",
+        "timestamp": "2027-01-01T07:47:14Z"
+      },
+      {
         "version": "1.0.5.0",
         "changelog": "A new season that Sonarr will monitor shows the episodes AniList announces, for example \"In Sonarr - 0/12 episodes\", even if TheTVDB lists only the first one or none yet. If TheTVDB does not list the season yet, the dialog says whether Sonarr takes it by itself.",
         "targetAbi": "12.4.0.0",
