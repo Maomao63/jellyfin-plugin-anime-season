@@ -60,8 +60,9 @@ Use addresses that Jellyfin's server can reach, for example `http://192.0.2.10:8
 
 | Title | What happens |
 | --- | --- |
-| New series | It is added to Sonarr with the picked season monitored, season folders and the series type *Standard*. New seasons are not monitored by themselves. |
-| Sequel of a series in Sonarr | The new season is switched on and searched. Everything else in the series stays as it is. |
+| New series | It is added to Sonarr with the picked season monitored, season folders and the series type *Standard*. Sonarr monitors seasons that are listed later by itself (*Monitor New Seasons: All*). |
+| Sequel of a series in Sonarr | The new season is switched on and searched, and Sonarr monitors later ones by itself. Its other seasons stay as they are. |
+| Sequel TheTVDB does not list yet | If Sonarr has the series, you can request it all the same: Sonarr then monitors new seasons and takes it once it is listed. |
 | Series that is switched off in Sonarr | It is switched on with only the picked season. |
 | No certain match | You pick the series from Sonarr's search. If Sonarr already monitors it, **Only save the match** links the two without changing Sonarr. |
 | Film | It is requested in Seerr with the user's own account. |

@@ -608,13 +608,13 @@
         var hint = match.special ? specialText(match)
             : !match.seasons.length ? t('TheTVDB lists no season of this series yet. Please try again later.')
             : match.taken ? t('TheTVDB does not list this season yet. Sonarr monitors new seasons of this series by itself. Nothing to do.')
-            : match.canTake && !open.length ? t('TheTVDB does not seem to list this season yet. Please try again later. If Sonarr should take it by itself, set “Monitor New Seasons” to “All” for this series there.')
+            : match.canTake && !open.length ? t('TheTVDB does not list this season yet. Request it all the same: Sonarr then monitors new seasons of this series and takes it once it is listed.')
             : match.missing && !open.length ? t('TheTVDB does not seem to list this season yet. Please try again later.')
             : !open.length ? ''
             : match.missing ? t('TheTVDB does not seem to list this season yet. Only pick one if you want exactly that.')
             : !own ? t('It is not known which season this is. Please pick the right one.')
             : match.guessed ? t('The season is not certain. Please check.')
-            : series.inSonarr && !own.monitored ? t('This series is already in Sonarr. Only the picked season is switched on.') : '';
+            : series.inSonarr && !own.monitored ? t('This series is already in Sonarr. The picked season is switched on, and Sonarr will monitor new seasons by itself.') : '';
         if (hint) d.body.appendChild(el('p', { class: 'asNote', text: hint }));
         if (match.seasons.length && !open.length && !match.missing) {
             d.body.appendChild(el('p', { class: 'asMeta', text: own && own.total
@@ -631,7 +631,8 @@
             return boxes.filter(function (b) { return b.checked; }).map(function (b) { return Number(b.value); });
         }
         var ok = el('button', { type: 'button', class: 'asButton asPrimary', text: t('Request') });
-        function update() { ok.disabled = !chosen().length; }
+        var later = !open.length && !!match.canTake; // nothing to pick, but Sonarr can take the season later
+        function update() { ok.disabled = !later && !chosen().length; }
         d.body.appendChild(el('div', { class: 'asList' }, match.seasons.map(function (s, i) {
             return el('label', { class: 'asRow' }, boxes[i], el('span', { text: t('Season {0}', s.number) }),
                 el('small', { text: [s.total ? t('{0} of {1} episodes', s.files, s.total) : '', s.monitored ? t('monitored') : ''].filter(Boolean).join(' · ') }));
@@ -640,11 +641,11 @@
             safeUrl(series.url) && el('a', { href: series.url, target: '_blank', rel: 'noopener noreferrer', text: t('Open in Sonarr') }),
             el('button', { type: 'button', class: 'asPlain', text: t('Wrong series? Search'), onclick: function () { searchSonarr(item); } })));
         if (match.special ? picked : series.inSonarr && match.seasons.length && (picked || !own)) d.body.appendChild(linkRow(d, item, match));
-        if (!open.length) return;
+        if (!open.length && !later) return;
         ok.addEventListener('click', function () {
             var numbers = chosen();
             d.dialog.close();
-            send(item, { aniListId: item.aniListId, tvdbId: series.tvdbId, seasons: numbers, link: false }, 'Sonarr/Requests');
+            send(item, { aniListId: item.aniListId, tvdbId: series.tvdbId, seasons: numbers, link: false, newSeasons: later }, 'Sonarr/Requests');
         });
         d.foot.appendChild(ok);
         update();

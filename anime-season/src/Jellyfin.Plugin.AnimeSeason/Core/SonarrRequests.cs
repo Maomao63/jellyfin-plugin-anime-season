@@ -26,13 +26,15 @@ public record SeriesMatch(SeriesInfo? Series, IReadOnlyList<SeasonInfo> Seasons,
 
 /// <summary>
 /// Link: only remember which series and season the anime is, without changing Sonarr. Season 0 leads
-/// a special back to its own series.
+/// a special back to its own series. NewSeasons, without seasons: let Sonarr monitor the seasons of
+/// a series it has that TheTVDB does not list yet.
 /// </summary>
 public record DirectInput(
     [property: JsonPropertyName("aniListId")] int AniListId,
     [property: JsonPropertyName("tvdbId")] int TvdbId,
     [property: JsonPropertyName("seasons")] IReadOnlyList<int>? Seasons,
-    [property: JsonPropertyName("link")] bool Link);
+    [property: JsonPropertyName("link")] bool Link,
+    [property: JsonPropertyName("newSeasons")] bool NewSeasons = false);
 
 /// <summary>
 /// Requests series straight in Sonarr, with TheTVDB's seasons. Seerr works with TMDB, which lists
@@ -98,8 +100,7 @@ public class SonarrRequests
 
         var (season, guessed) = await _matcher.SeasonOfAsync(sonarr, media, series, entries, cancellationToken).ConfigureAwait(false);
         var missing = season == 0 && (media.Prequels().Count > 0 || SeriesMatcher.OwnSeason(media, series, entries) > 0);
-        var waits = known && missing && series.Monitored && FinishRules.IsSeries(media);
-        var unlisted = Targets.Tvdb(media, entries) is var (id, next) && id == series.TvdbId && next > 0 && series.Season(next) is null;
+        var waits = known && missing && Takes(media, series, entries);
         return new SeriesMatch(
             Info(series, known),
             series.Seasons.Select(s => new SeasonInfo(s.Number, known ? s.FileCount : 0, known ? s.TotalCount : 0, known && s.Whole)).ToList(),
@@ -107,10 +108,18 @@ public class SonarrRequests
             guessed,
             missing)
         {
-            Taken = waits && series.TakesNewSeasons && (unlisted || series.Seasons.All(s => s.Whole)),
+            Taken = waits && series.TakesNewSeasons,
             CanTake = waits && !series.TakesNewSeasons,
         };
     }
+
+    /// <summary>
+    /// Whether Sonarr takes the anime's season once it is listed, provided it monitors new ones. An
+    /// unknown season may also be a listed one, so then all of them must be on.
+    /// </summary>
+    private static bool Takes(Media media, SonarrSeries series, IReadOnlyDictionary<int, MapEntry> entries)
+        => series.Monitored && FinishRules.IsSeries(media)
+            && ((Targets.Tvdb(media, entries) is var (id, next) && id == series.TvdbId && next > 0 && series.Season(next) is null) || series.Seasons.All(s => s.Whole));
 
     public async Task<IReadOnlyList<SeriesInfo>> SearchAsync(string query, CancellationToken cancellationToken)
         => (await _sonarr.LookupAsync(Settings.Sonarr, query, cancellationToken).ConfigureAwait(false))
@@ -125,7 +134,7 @@ public class SonarrRequests
     public async Task<RequestOutcome> SubmitAsync(DirectInput input)
     {
         var seasons = (input.Seasons ?? []).Distinct().Order().ToList();
-        if (input.TvdbId <= 0 || seasons.Count == 0 || seasons[0] < (input.Link ? 0 : 1) || (input.Link && seasons.Count > 1))
+        if (input.TvdbId <= 0 || (seasons.Count == 0) != input.NewSeasons || (input.Link && seasons.Count != 1) || seasons.Any(n => n < (input.Link ? 0 : 1)))
         {
             return new RequestOutcome(false, "The request is incomplete.");
         }
@@ -226,7 +235,7 @@ public class SonarrRequests
 
         var known = library.ContainsKey(series.TvdbId);
         var off = seasons.Select(n => series.Season(n)!).Where(s => !known || !s.Whole).ToList();
-        if (off.Count == 0)
+        if (input.NewSeasons ? !known || series.TakesNewSeasons || !Takes(media, series, entries) : off.Count == 0)
         {
             return new RequestOutcome(false, "This is already monitored in Sonarr. Nothing was changed.");
         }
@@ -235,7 +244,7 @@ public class SonarrRequests
         if (known)
         {
             await SwitchOnAsync(sonarr, series, seasons).ConfigureAwait(false);
-            message = "Season switched on in Sonarr.";
+            message = input.NewSeasons ? "New seasons are now monitored in Sonarr." : "Season switched on in Sonarr.";
             foreach (var season in off.Where(s => settings.Search && !(s.TotalCount > 0 && s.FileCount >= s.TotalCount)))
             {
                 try

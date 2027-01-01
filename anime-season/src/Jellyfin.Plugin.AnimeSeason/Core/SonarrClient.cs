@@ -109,7 +109,7 @@ public class SonarrClient
         series["seriesType"] = "standard";
         series["seasonFolder"] = true;
         series["monitored"] = true;
-        series["monitorNewItems"] = "none";
+        series["monitorNewItems"] = "all"; // seasons listed later are monitored by themselves
 
         // "skip" leaves the episodes as their season says
         series["addOptions"] = new JsonObject { ["monitor"] = "skip", ["searchForMissingEpisodes"] = add.Search };
@@ -118,7 +118,8 @@ public class SonarrClient
 
     /// <summary>
     /// Changes Sonarr: switches seasons on with all their episodes, and the series itself if it is
-    /// off. Its other seasons then stay off, as they did nothing before. All else stays as it is.
+    /// off. Its other seasons then stay off, as they did nothing before. Seasons listed
+    /// later are monitored from now on. All else stays as it is.
     /// </summary>
     public async Task MonitorSeasonsAsync(SonarrConnection sonarr, int seriesId, IReadOnlyList<int> numbers, CancellationToken cancellationToken)
     {
@@ -139,6 +140,7 @@ public class SonarrClient
         }
 
         series["monitored"] = true;
+        series["monitorNewItems"] = "all";
         await ArrHttp.SendAsync(_http, HttpMethod.Put, "Sonarr", sonarr.BaseUrl, path, sonarr.ApiKey, series, cancellationToken).ConfigureAwait(false);
     }
 

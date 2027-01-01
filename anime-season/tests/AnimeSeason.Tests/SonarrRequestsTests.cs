@@ -81,7 +81,7 @@ public sealed class SonarrRequestsTests : IDisposable
         var call = Assert.Single(Changes);
         Assert.Equal("POST /api/v3/series", call.Route);
         var body = JsonDocument.Parse(call.Body).RootElement;
-        Assert.Equal((400, 20, "/anime", "standard", true, true, "none"), (
+        Assert.Equal((400, 20, "/anime", "standard", true, true, "all"), (
             body.GetProperty("tvdbId").GetInt32(), body.GetProperty("qualityProfileId").GetInt32(), body.GetProperty("rootFolderPath").GetString(), body.GetProperty("seriesType").GetString(),
             body.GetProperty("seasonFolder").GetBoolean(), body.GetProperty("monitored").GetBoolean(), body.GetProperty("monitorNewItems").GetString()));
         Assert.Equal(("skip", true), (body.GetProperty("addOptions").GetProperty("monitor").GetString(), body.GetProperty("addOptions").GetProperty("searchForMissingEpisodes").GetBoolean()));
@@ -101,6 +101,7 @@ public sealed class SonarrRequestsTests : IDisposable
         Assert.Equal(new() { [0] = false, [1] = true, [2] = true }, Monitored(Changes[0]));
         var sent = JsonDocument.Parse(Changes[0].Body).RootElement;
         Assert.Equal((22, 1), (sent.GetProperty("qualityProfileId").GetInt32(), sent.GetProperty("extra").GetProperty("kept").GetInt32()));
+        Assert.Equal("all", sent.GetProperty("monitorNewItems").GetString());
         var search = JsonDocument.Parse(Changes[1].Body).RootElement;
         Assert.Equal(("SeasonSearch", 9, 1), (search.GetProperty("name").GetString(), search.GetProperty("seriesId").GetInt32(), search.GetProperty("seasonNumber").GetInt32()));
     }
@@ -203,6 +204,20 @@ public sealed class SonarrRequestsTests : IDisposable
         var match = await _requests.MatchAsync(5, 0, Ct);
 
         Assert.Equal((400, 0, true, taken, canTake), (match.Series!.TvdbId, match.Season, match.Missing, match.Taken, match.CanTake));
+
+        // Requesting it sets only the switch for new seasons
+        var outcome = await _requests.SubmitAsync(new DirectInput(5, 400, [], false, true));
+        Assert.Equal(canTake, outcome.Ok);
+        if (canTake)
+        {
+            Assert.Equal("PUT /api/v3/series/9", Assert.Single(Changes, c => c.Route != "PUT /api/v3/episode/monitor").Route);
+            Assert.Equal(new() { [0] = false, [1] = false, [2] = true }, Monitored(Changes[0]));
+            Assert.Equal("all", JsonDocument.Parse(Changes[0].Body).RootElement.GetProperty("monitorNewItems").GetString());
+        }
+        else
+        {
+            Assert.Empty(Changes);
+        }
     }
 
     [Fact]

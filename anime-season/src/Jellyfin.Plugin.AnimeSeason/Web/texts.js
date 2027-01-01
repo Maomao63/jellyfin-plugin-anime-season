@@ -35,9 +35,9 @@
         'TheTVDB does not seem to list this season yet. Please try again later.': 'TheTVDB scheint diese Staffel noch nicht zu führen. Bitte später noch einmal versuchen.',
         'TheTVDB does not seem to list this season yet. Only pick one if you want exactly that.': 'TheTVDB scheint diese Staffel noch nicht zu führen. Nur eine wählen, wenn du genau diese willst.',
         'TheTVDB does not list this season yet. Sonarr monitors new seasons of this series by itself. Nothing to do.': 'TheTVDB führt diese Staffel noch nicht. Sonarr überwacht neue Staffeln dieser Serie von selbst. Es ist nichts zu tun.',
-        'TheTVDB does not seem to list this season yet. Please try again later. If Sonarr should take it by itself, set “Monitor New Seasons” to “All” for this series there.': 'TheTVDB scheint diese Staffel noch nicht zu führen. Bitte später noch einmal versuchen. Soll Sonarr sie von selbst übernehmen, dort bei dieser Serie „Neue Staffeln überwachen“ auf „Alle“ stellen.',
+        'TheTVDB does not list this season yet. Request it all the same: Sonarr then monitors new seasons of this series and takes it once it is listed.': 'TheTVDB führt diese Staffel noch nicht. Du kannst sie trotzdem anfragen: Sonarr überwacht dann neue Staffeln dieser Serie und übernimmt sie, sobald sie gelistet ist.',
         'It is not known which season this is. Please pick the right one.': 'Welche Staffel das ist, ist unbekannt. Bitte die passende wählen.',
-        'This series is already in Sonarr. Only the picked season is switched on.': 'Diese Serie ist schon in Sonarr. Nur die gewählte Staffel wird eingeschaltet.',
+        'This series is already in Sonarr. The picked season is switched on, and Sonarr will monitor new seasons by itself.': 'Diese Serie ist schon in Sonarr. Die gewählte Staffel wird eingeschaltet, und Sonarr überwacht neue Staffeln künftig von selbst.',
         'Already monitored in Sonarr: {0} of {1} episodes are there. Nothing to do.': 'Wird in Sonarr schon überwacht: {0} von {1} Folgen sind da. Es ist nichts zu tun.',
         'Already monitored in Sonarr. Nothing to do.': 'Wird in Sonarr schon überwacht. Es ist nichts zu tun.',
         'Already in Sonarr? Save which season this is, without changing anything there.': 'Schon in Sonarr? Speichere, welche Staffel das ist, ohne dort etwas zu ändern.',
@@ -114,7 +114,7 @@
         'Specials are not requested here. Please switch the episodes on in Sonarr by hand.': 'Specials werden hier nicht angefragt. Bitte die Folgen von Hand in Sonarr einschalten.',
         'Specials are not requested here. Please add the series in Sonarr by hand and switch the episodes on there.': 'Specials werden hier nicht angefragt. Bitte die Serie von Hand in Sonarr anlegen und die Folgen dort einschalten.',
         'Is this the right series? Save it, without changing anything in Sonarr.': 'Ist das die richtige Serie? Speichere sie, ohne in Sonarr etwas zu ändern.',
-        'Match saved.': 'Zuordnung gespeichert.', 'Added to Sonarr.': 'In Sonarr angelegt.', 'Season switched on in Sonarr.': 'Staffel in Sonarr eingeschaltet.',
+        'Match saved.': 'Zuordnung gespeichert.', 'Added to Sonarr.': 'In Sonarr angelegt.', 'New seasons are now monitored in Sonarr.': 'Neue Staffeln werden jetzt in Sonarr überwacht.', 'Season switched on in Sonarr.': 'Staffel in Sonarr eingeschaltet.',
         'The season is monitored, but Sonarr did not start the search. Please start it there.': 'Die Staffel wird überwacht, aber Sonarr hat die Suche nicht gestartet. Bitte dort starten.'
     };
 
