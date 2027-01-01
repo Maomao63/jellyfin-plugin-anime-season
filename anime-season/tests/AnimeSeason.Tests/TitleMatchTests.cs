@@ -55,4 +55,22 @@ public class TitleMatchTests
     [Fact]
     public void Searches_the_native_title_first_and_each_title_once()
         => Assert.Equal(["メラ×デス 死神と僕の異常な恋", "Mera×Death: Shinigami to Boku no Ijou na Koi", "x"], TitleMatch.Queries(Reaper with { Synonyms = ["mera death shinigami to boku no ijou na koi", "x"] }, 4));
+
+    /// <summary>Every title without a known match is compared with the whole library.</summary>
+    [Fact]
+    public void Large_library_is_compared_quickly()
+    {
+        var library = Enumerable.Range(0, 1100).Select(i => Show(i + 1, $"Anime Title {i}", "2020-01-05", "Animation") with
+        {
+            AltTitles = Enumerable.Range(0, 15).Select(k => $"別のタイトル Another Lång Title {i} {k}").ToList(),
+        }).ToList();
+        var anime = Enumerable.Range(0, 100).Select(i => Titled($"Unknown Title {i}", 2027, 1, 5) with { Synonyms = [$"知らない {i}", $"Synonym {i}", $"Other {i}"] }).ToList();
+
+        var clock = System.Diagnostics.Stopwatch.StartNew();
+        Assert.All(anime, a => Assert.Null(TitleMatch.Best(a, library)));
+        TestContext.Current.TestOutputHelper?.WriteLine($"{clock.ElapsedMilliseconds} ms");
+        Assert.InRange(clock.ElapsedMilliseconds, 0, 3000);
+
+        Assert.Equal(8, TitleMatch.Best(Titled("Anime Title 7", 2020, 1, 5), library)?.TvdbId);
+    }
 }

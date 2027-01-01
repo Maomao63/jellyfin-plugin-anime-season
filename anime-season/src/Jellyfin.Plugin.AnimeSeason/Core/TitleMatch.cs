@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Globalization;
 using System.Text;
 using System.Text.RegularExpressions;
@@ -11,6 +12,12 @@ namespace Jellyfin.Plugin.AnimeSeason.Core;
 public static partial class TitleMatch
 {
     private const int SameStartDays = 2; // time zones and advance screenings
+
+    private const int MaxKept = 200_000; // far above a library and the page together
+
+    // A library has tens of thousands of titles, and each anime is compared with all of them
+    private static readonly ConcurrentDictionary<string, string> s_normalized = new();
+    private static int s_kept; // counting the dictionary itself locks all of it
 
     private enum Grade
     {
@@ -76,7 +83,28 @@ public static partial class TitleMatch
     /// <summary>Letters and digits only, without accents, a trailing year, case or width.</summary>
     internal static string Normalized(string? title)
     {
-        var text = TrailingYear().Replace((title ?? string.Empty).Normalize(NormalizationForm.FormKC), string.Empty)
+        if (string.IsNullOrEmpty(title))
+        {
+            return string.Empty;
+        }
+
+        if (s_normalized.TryGetValue(title, out var known))
+        {
+            return known;
+        }
+
+        if (Interlocked.Increment(ref s_kept) > MaxKept)
+        {
+            s_normalized.Clear();
+            Interlocked.Exchange(ref s_kept, 0);
+        }
+
+        return s_normalized[title] = Normalize(title);
+    }
+
+    private static string Normalize(string title)
+    {
+        var text = TrailingYear().Replace(title.Normalize(NormalizationForm.FormKC), string.Empty)
             .Replace("&", " and ", StringComparison.Ordinal)
             .ToLowerInvariant();
         var letters = text.Normalize(NormalizationForm.FormD)
@@ -133,9 +161,10 @@ public static partial class TitleMatch
     private static (bool Exact, bool Prefix) Relation(List<string> own, List<string> other)
     {
         var prefix = false;
+        var others = other.Select(Normalized).Where(t => t.Length > 0).ToList();
         foreach (var a in own.Select(Normalized).Where(t => t.Length > 0))
         {
-            foreach (var b in other.Select(Normalized).Where(t => t.Length > 0))
+            foreach (var b in others)
             {
                 if (a == b)
                 {
